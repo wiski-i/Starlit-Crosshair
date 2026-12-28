@@ -15,7 +15,7 @@ namespace NativeVcrdbCrosshair
     public static class Program
     {
         // --- DPI farkındalığı ---
-        // Overlay tam ekran bir penceredir. Süreç DPI-aware olmazsa Windows
+        // Süreç DPI-aware olmazsa Windows
         // pencereyi mantıksal çözünürlükte oluşturup fiziksel piksellere
         // bitmap olarak GERER (%125/%150 ölçeklemede ×1.25/×1.5). Bu kesirli
         // germe, crosshair çizgilerini yarım piksele oturtur; çizgiler bulanır,
@@ -77,6 +77,12 @@ namespace NativeVcrdbCrosshair
 
     public static class Theme
     {
+        internal static readonly Font NavFont = new Font("Segoe UI Semibold", 14f, GraphicsUnit.Pixel);
+        internal static readonly Font BodyFont = new Font("Segoe UI", 14f, GraphicsUnit.Pixel);
+        internal static readonly Font ButtonFont = new Font("Segoe UI Semibold", 13f, GraphicsUnit.Pixel);
+        internal static readonly Font SmallFont = new Font("Segoe UI Semibold", 11.5f, GraphicsUnit.Pixel);
+        internal static readonly Font DataFont = new Font("Consolas", 13f, GraphicsUnit.Pixel);
+        internal static readonly Font HeadingFont = new Font("Segoe UI Semibold", 25f, GraphicsUnit.Pixel);
         public static Color Accent;
         public static Color AccentInk;
         public static Color AccentHover;
@@ -99,18 +105,18 @@ namespace NativeVcrdbCrosshair
         public static void ApplyAccent(AccentTheme t)
         {
             Current = t;
-            Bg = Color.FromArgb(27, 20, 31);
-            BgPanel = Color.FromArgb(32, 23, 36);
-            BgPanelAlt = Color.FromArgb(55, 36, 52);
-            BgCard = Color.FromArgb(61, 41, 58);
-            Text = Color.FromArgb(250, 241, 247);
-            TextDim = Color.FromArgb(198, 181, 198);
-            Track = Color.FromArgb(74, 54, 75);
-            Border = Color.FromArgb(97, 70, 91);
+            Bg = Color.FromArgb(33, 18, 28);
+            BgPanel = Color.FromArgb(40, 22, 33);
+            BgPanelAlt = Color.FromArgb(54, 31, 46);
+            BgCard = Color.FromArgb(69, 35, 51);
+            Text = Color.FromArgb(253, 242, 248);
+            TextDim = Color.FromArgb(203, 181, 194);
+            Track = Color.FromArgb(94, 58, 77);
+            Border = Color.FromArgb(79, 42, 59);
             Accent = AccentColor(t);
-            AccentInk = Anim.LerpColor(Accent, Color.White, 0.67f);
-            AccentHover = Anim.LerpColor(Accent, Color.White, 0.13f);
-            AccentPressed = Anim.LerpColor(Accent, Color.Black, 0.16f);
+            AccentInk = Anim.LerpColor(Accent, Color.White, 0.14f);
+            AccentHover = Anim.LerpColor(Accent, Color.White, 0.18f);
+            AccentPressed = Anim.LerpColor(Accent, Bg, 0.13f);
         }
 
         internal static void ApplyDialogFrame(IntPtr window)
@@ -147,60 +153,14 @@ namespace NativeVcrdbCrosshair
             };
         }
 
-        /// <summary>Draws a drop-down list in the app palette; the themed default stays white.</summary>
-        internal static void DarkPicker(ComboBox box)
-        {
-            box.FlatStyle = FlatStyle.Flat;
-            box.DrawMode = DrawMode.OwnerDrawFixed;
-            box.BackColor = BgPanelAlt;
-            box.ForeColor = Text;
-            box.DrawItem += delegate(object sender, DrawItemEventArgs e)
-            {
-                Color fill = (e.State & DrawItemState.Selected) != 0 ? Accent : BgPanelAlt;
-                using (var brush = new SolidBrush(fill)) e.Graphics.FillRectangle(brush, e.Bounds);
-                if (e.Index >= 0)
-                    TextRenderer.DrawText(e.Graphics, box.Items[e.Index].ToString(), box.Font, e.Bounds, Text,
-                        TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-                e.DrawFocusRectangle();
-            };
-            // FlatStyle still paints the border and arrow button in system colors.
-            box.HandleCreated += delegate { new PickerChrome(box).AssignHandle(box.Handle); };
-        }
-
-        private sealed class PickerChrome : NativeWindow
-        {
-            private readonly ComboBox box;
-            internal PickerChrome(ComboBox box) { this.box = box; }
-
-            protected override void WndProc(ref Message m)
-            {
-                base.WndProc(ref m);
-                if (m.Msg != 0x000F || SystemInformation.HighContrast) return;
-                Rectangle r = box.ClientRectangle;
-                int buttonWidth = SystemInformation.VerticalScrollBarWidth + 2;
-                var button = new Rectangle(r.Right - buttonWidth, r.Top, buttonWidth, r.Height);
-                using (Graphics g = Graphics.FromHwnd(box.Handle))
-                using (var fill = new SolidBrush(BgPanelAlt))
-                using (var edge = new Pen(box.Focused ? Accent : Border))
-                using (var ink = new Pen(TextDim, 1.6f))
-                {
-                    g.FillRectangle(fill, button);
-                    g.DrawRectangle(edge, r.X, r.Y, r.Width - 1, r.Height - 1);
-                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                    float cx = button.X + button.Width / 2f, cy = r.Height / 2f;
-                    g.DrawLines(ink, new[] { new PointF(cx - 4, cy - 2), new PointF(cx, cy + 2), new PointF(cx + 4, cy - 2) });
-                }
-            }
-        }
-
         public static Color AccentColor(AccentTheme t)
         {
             switch (t)
             {
-                case AccentTheme.Orange: return Color.FromArgb(143, 60, 25);
-                case AccentTheme.Purple: return Color.FromArgb(103, 62, 157);
-                case AccentTheme.Cyan: return Color.FromArgb(16, 100, 104);
-                default: return Color.FromArgb(113, 27, 54);
+                case AccentTheme.Orange: return Color.FromArgb(255, 168, 100);
+                case AccentTheme.Purple: return Color.FromArgb(184, 157, 255);
+                case AccentTheme.Cyan: return Color.FromArgb(100, 219, 240);
+                default: return Color.FromArgb(240, 171, 197);
             }
         }
     }
@@ -210,6 +170,20 @@ namespace NativeVcrdbCrosshair
     // ============================================================
     public static class Anim
     {
+        internal static bool ReduceMotion;
+        internal static int Fps = 30;
+        internal static bool AnimateUi { get { return !ReduceMotion && SystemInformation.IsMenuAnimationEnabled; } }
+        internal static int Interval { get { return (1000 + Fps / 2) / Fps; } }
+
+        // WinForms timer resolution varies. Use elapsed time so a lower cap does not slow the effect.
+        internal static double NextPhase(double phase, ref int last)
+        {
+            int now = Environment.TickCount;
+            int delta = unchecked(now - last);
+            last = now;
+            return (phase + delta * 0.0054) % (2 * Math.PI);
+        }
+
         public static Color LerpColor(Color a, Color b, float t)
         {
             if (t < 0) t = 0; if (t > 1) t = 1;
@@ -247,12 +221,112 @@ namespace NativeVcrdbCrosshair
             int cx = r.X + r.Width / 2;
             int cy = r.Y + r.Height / 2;
             using (SolidBrush b = new SolidBrush(c))
-            using (Pen pen = new Pen(c, 1.9f))
+            using (Pen pen = new Pen(c, 1.55f))
             {
-                if (key == "cross")
+                pen.StartCap = pen.EndCap = LineCap.Round;
+                pen.LineJoin = LineJoin.Round;
+                if (key == "plus")
                 {
-                    g.FillRectangle(b, cx - 1, r.Y + 1, 2, r.Height - 2);
-                    g.FillRectangle(b, r.X + 1, cy - 1, r.Width - 2, 2);
+                    g.DrawLine(pen, cx-6, cy, cx+6, cy);
+                    g.DrawLine(pen, cx, cy-6, cx, cy+6);
+                }
+                else if (key == "check")
+                    g.DrawLines(pen, new[] { new Point(cx-4,cy), new Point(cx-1,cy+3), new Point(cx+4,cy-3) });
+                else if (key == "eye")
+                {
+                    using (var eye = new GraphicsPath())
+                    {
+                        eye.AddBezier(cx-8, cy, cx-4, cy-7, cx+4, cy-7, cx+8, cy);
+                        eye.AddBezier(cx+8, cy, cx+4, cy+7, cx-4, cy+7, cx-8, cy);
+                        g.DrawPath(pen, eye);
+                    }
+                    g.DrawEllipse(pen, cx-2, cy-2, 4, 4);
+                }
+                else if (key == "eye-off")
+                {
+                    g.DrawBezier(pen, cx-8,cy, cx-5,cy+5, cx-2,cy+6, cx+2,cy+5);
+                    g.DrawBezier(pen, cx-2,cy-5, cx+2,cy-6, cx+5,cy-5, cx+8,cy);
+                    g.DrawLine(pen, cx-8,cy, cx-6,cy-3);
+                    g.DrawLine(pen, cx+8,cy, cx+6,cy+3);
+                    g.DrawLine(pen, cx-7,cy-7, cx+7,cy+7);
+                }
+                else if (key == "contrast")
+                {
+                    g.DrawEllipse(pen, cx-7, cy-7, 14, 14);
+                    g.FillPie(b, cx-7, cy-7, 14, 14, 90, 180);
+                }
+                else if (key == "star")
+                {
+                    PointF[] points = new PointF[10];
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        double a = (i-2.5)*Math.PI/5;
+                        int radius = i%2 == 0 ? 8 : 4;
+                        points[i] = new PointF(cx+(float)Math.Cos(a)*radius, cy+(float)Math.Sin(a)*radius);
+                    }
+                    g.DrawPolygon(pen, points);
+                }
+                else if (key == "compare")
+                {
+                    using (var edge = RoundRect(cx-7, cy-6, 14, 12, 2)) g.DrawPath(pen, edge);
+                    g.DrawLine(pen, cx, cy-6, cx, cy+6);
+                }
+                else if (key == "game")
+                {
+                    using (var pad = new GraphicsPath())
+                    {
+                        pad.AddBezier(cx-8,cy+3,cx-7,cy-5,cx-6,cy-6,cx-3,cy-5);
+                        pad.AddLine(cx-3,cy-5,cx+3,cy-5);
+                        pad.AddBezier(cx+3,cy-5,cx+6,cy-6,cx+7,cy-5,cx+8,cy+3);
+                        pad.AddBezier(cx+8,cy+3,cx+8,cy+7,cx+6,cy+7,cx+3,cy+3);
+                        pad.AddLine(cx+3,cy+3,cx-3,cy+3);
+                        pad.AddBezier(cx-3,cy+3,cx-6,cy+7,cx-8,cy+7,cx-8,cy+3);
+                        g.DrawPath(pen,pad);
+                    }
+                    g.DrawLine(pen, cx-5,cy-1,cx-2,cy-1);
+                    g.DrawLine(pen, cx-3.5f,cy-2.5f,cx-3.5f,cy+.5f);
+                    g.FillEllipse(b,cx+2,cy-1,2,2);
+                    g.FillEllipse(b,cx+4,cy-3,2,2);
+                }
+                else if (key == "tag")
+                {
+                    g.DrawPolygon(pen, new[] {new Point(cx-7,cy-7),new Point(cx,cy-7),new Point(cx+7,cy),
+                        new Point(cx,cy+7),new Point(cx-7,cy)});
+                    g.FillEllipse(b,cx-5,cy-5,3,3);
+                }
+                else if (key == "upload")
+                {
+                    g.DrawLine(pen,cx,cy+2,cx,cy-7);
+                    g.DrawLines(pen,new[] {new Point(cx-4,cy-3),new Point(cx,cy-7),new Point(cx+4,cy-3)});
+                    g.DrawLines(pen,new[] {new Point(cx-7,cy+3),new Point(cx-7,cy+7),new Point(cx+7,cy+7),new Point(cx+7,cy+3)});
+                }
+                else if (key == "cross")
+                {
+                    g.DrawEllipse(pen, cx - 6, cy - 6, 12, 12);
+                    g.DrawLine(pen, cx, cy - 9, cx, cy - 4);
+                    g.DrawLine(pen, cx, cy + 9, cx, cy + 4);
+                    g.DrawLine(pen, cx - 9, cy, cx - 4, cy);
+                    g.DrawLine(pen, cx + 9, cy, cx + 4, cy);
+                }
+                else if (key == "undo" || key == "redo")
+                {
+                    int d = key == "undo" ? 1 : -1;
+                    g.DrawLines(pen, new[] { new Point(cx - 2*d, cy - 8), new Point(cx - 6*d, cy - 4), new Point(cx - 2*d, cy) });
+                    g.DrawLine(pen, cx - 6*d, cy - 4, cx + d, cy - 4);
+                    g.DrawArc(pen, cx + d - 5, cy - 4, 10, 10, -90, 180*d);
+                    g.DrawLine(pen, cx + d, cy + 6, cx - 5*d, cy + 6);
+                }
+                else if (key == "copy")
+                {
+                    g.DrawRectangle(pen, cx - 3, cy - 3, 10, 11);
+                    g.DrawLines(pen, new[] { new Point(cx - 5, cy + 3), new Point(cx - 7, cy + 3),
+                        new Point(cx - 7, cy - 7), new Point(cx + 3, cy - 7), new Point(cx + 3, cy - 5) });
+                }
+                else if (key == "tray")
+                {
+                    g.DrawLines(pen, new[] {new Point(cx-8, cy+2),new Point(cx-8, cy+6),new Point(cx+8, cy+6),new Point(cx+8, cy+2)});
+                    g.DrawLine(pen, cx, cy - 8, cx, cy + 2);
+                    g.DrawLines(pen, new[] {new Point(cx-4, cy-2), new Point(cx, cy+2), new Point(cx+4, cy-2)});
                 }
                 else if (key == "grid")
                 {
@@ -544,8 +618,6 @@ namespace NativeVcrdbCrosshair
             if (sc <= 0) sc = 0.01f;
 
             if (opacity < 0) opacity = s.Opacity;
-            SolidBrush mainBrush = new SolidBrush(Color.FromArgb(opacity, s.Color.R, s.Color.G, s.Color.B));
-            SolidBrush outlineBrush = new SolidBrush(Color.FromArgb(opacity, 0, 0, 0));
 
             int ot = Math.Max(1, (int)Math.Round(s.OutlineThick * sc));
             int dotT = Math.Max(1, (int)Math.Round(s.DotThick * sc));
@@ -561,6 +633,8 @@ namespace NativeVcrdbCrosshair
             int Ky = (int)Math.Round(cyf * 2.0);
 
             // Önce OUTLINE (siyah, genişletilmiş) sonra FILL — fill üstte kalır.
+            using (var mainBrush = new SolidBrush(Color.FromArgb(opacity, s.Color)))
+            using (var outlineBrush = s.OutlineShow ? new SolidBrush(Color.FromArgb(opacity, 0, 0, 0)) : null)
             using (var halo = s.OutlineShow && s.DoubleOutline ? new SolidBrush(Color.FromArgb(opacity, 255, 255, 255)) : null)
             for (int pass = halo != null ? -1 : 0; pass < 2; pass++)
             {
@@ -578,26 +652,35 @@ namespace NativeVcrdbCrosshair
                 if (s.InShow) Arms(g, b, cxf, cyf, Kx, Ky, inT, inL, inO, s, ex);
                 if (s.OutShow) Arms(g, b, cxf, cyf, Kx, Ky, outT, outL, outO, s, ex);
             }
-
-            mainBrush.Dispose();
-            outlineBrush.Dispose();
         }
 
-        // Dört kolu (T-şekilde üçü) gerçek merkez etrafında simetrik çizer.
-        internal static void RenderPreview(Graphics g, Rectangle bounds, double x, double y, VcrdbSettings settings, float scale)
+        // Keep the temporary alpha layer local to the reticle. The halo must be
+        // composited with the fill before opacity is applied, just like UpdateLayeredWindow.
+        internal static int Radius(VcrdbSettings s, float scale)
         {
-            if (settings.Opacity == 0) return;
+            int extent = s.DotShow ? Math.Max(5, s.DotThick) : 0;
+            int armScale = Math.Max(Math.Max(s.TopLength, s.BottomLength), Math.Max(s.LeftLength, s.RightLength));
+            if (s.InShow) extent = Math.Max(extent, (s.InLen * armScale + 99) / 100 + s.InOff + s.InThick);
+            if (s.OutShow) extent = Math.Max(extent, (s.OutLen * armScale + 99) / 100 + s.OutOff + s.OutThick);
+            if (s.OutlineShow) extent += s.OutlineThick + (s.DoubleOutline ? 1 : 0);
+            return Math.Max(2, (int)Math.Ceiling(extent * s.Scale / 100.0 * scale) + 3);
+        }
+
+        internal static Rectangle PreviewBounds(Rectangle bounds, double x, double y, VcrdbSettings s, float scale)
+        {
+            int r = Radius(s, scale) + 2;
+            return Rectangle.Intersect(bounds, new Rectangle((int)Math.Floor(x)-r, (int)Math.Floor(y)-r, r*2+1, r*2+1));
+        }
+
+        internal static void RenderPreview(Graphics g, Rectangle bounds, double x, double y, VcrdbSettings settings,
+            float scale, PreviewBuffer buffer = null)
+        {
+            if (settings.Opacity == 0 || (!settings.DotShow && !settings.HasVisibleArms)) return;
             if (settings.Opacity == 255) { Render(g, x, y, settings, scale, 255); return; }
-            using (var pixels = new Bitmap(bounds.Width, bounds.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb))
-            using (var canvas = Graphics.FromImage(pixels))
-            using (var attributes = new System.Drawing.Imaging.ImageAttributes())
-            {
-                Render(canvas, x, y, settings, scale, 255);
-                var alpha = new System.Drawing.Imaging.ColorMatrix();
-                alpha.Matrix33 = settings.Opacity / 255f;
-                attributes.SetColorMatrix(alpha);
-                g.DrawImage(pixels, bounds, 0, 0, pixels.Width, pixels.Height, GraphicsUnit.Pixel, attributes);
-            }
+            var area = PreviewBounds(bounds, x, y, settings, scale);
+            if (area.Width <= 0 || area.Height <= 0) return;
+            if (buffer != null) buffer.Draw(g, area, x, y, settings, scale);
+            else using (var temp = new PreviewBuffer()) temp.Draw(g, area, x, y, settings, scale);
         }
 
         private static void Marker(Graphics g, Brush brush, int x, int y, int width, int height, int ex, CenterShape shape)
@@ -685,6 +768,45 @@ namespace NativeVcrdbCrosshair
         }
     }
 
+    internal sealed class PreviewBuffer : IDisposable
+    {
+        private Bitmap pixels;
+        private System.Drawing.Imaging.ImageAttributes attributes;
+        private int opacity;
+
+        internal void Draw(Graphics g, Rectangle area, double x, double y, VcrdbSettings settings, float scale)
+        {
+            // Round up so neighboring pulse frames share an allocation.
+            if (pixels == null || pixels.Width < area.Width || pixels.Height < area.Height ||
+                pixels.Width > area.Width * 2 + 32 || pixels.Height > area.Height * 2 + 32)
+            {
+                if (pixels != null) pixels.Dispose();
+                pixels = new Bitmap((area.Width + 31) & ~31, (area.Height + 31) & ~31,
+                    System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            }
+            if (attributes == null || opacity != settings.Opacity)
+            {
+                if (attributes == null) attributes = new System.Drawing.Imaging.ImageAttributes();
+                opacity = settings.Opacity;
+                attributes.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = opacity / 255f });
+            }
+            using (var canvas = Graphics.FromImage(pixels))
+            {
+                canvas.Clear(Color.Transparent);
+                // Translate the canvas, not the input, to preserve half-pixel rounding.
+                canvas.TranslateTransform(-area.Left, -area.Top);
+                CrosshairRenderer.Render(canvas, x, y, settings, scale, 255);
+            }
+            g.DrawImage(pixels, area, 0, 0, area.Width, area.Height, GraphicsUnit.Pixel, attributes);
+        }
+
+        public void Dispose()
+        {
+            if (pixels != null) { pixels.Dispose(); pixels = null; }
+            if (attributes != null) { attributes.Dispose(); attributes = null; }
+        }
+    }
+
     // ============================================================
     //  KALICILIK
     // ============================================================
@@ -698,6 +820,8 @@ namespace NativeVcrdbCrosshair
         public Keys HkKey;
         public string MonitorDevice = "";
         public bool BackgroundPulse;
+        internal int AnimationFps = 30;
+        internal bool ReduceMotion;
         public bool HoldVisibility;
         internal readonly ProfileLibrary Library = new ProfileLibrary();
         public readonly Dictionary<string, string> GameProfiles =
@@ -757,6 +881,9 @@ namespace NativeVcrdbCrosshair
                     if (HotkeyBox.IsSupportedKey((Keys)key)) c.HkKey = (Keys)key;
                     else { c.HkCtrl = true; c.HkAlt = true; c.HkShift = false; }
                     d.TryGetValue("MonitorDevice", out c.MonitorDevice);
+                    int fps = VcrdbSettings.GetInt(d, "AnimationFps", 30);
+                    c.AnimationFps = fps == 15 || fps == 60 ? fps : 30;
+                    c.ReduceMotion = VcrdbSettings.GetInt(d, "ReduceMotion", 0) == 1;
                     c.BackgroundPulse = VcrdbSettings.GetInt(d, "BackgroundPulse", 0) == 1;
                     c.HoldVisibility = VcrdbSettings.GetInt(d, "HoldVisibility", 0) == 1;
                     c.EnglishUi = VcrdbSettings.GetInt(d, "EnglishUi", 0) == 1;
@@ -789,6 +916,8 @@ namespace NativeVcrdbCrosshair
                 sb.AppendLine("HkShift=" + (c.HkShift ? 1 : 0));
                 sb.AppendLine("HkKey=" + (int)c.HkKey);
                 sb.AppendLine("MonitorDevice=" + c.MonitorDevice);
+                sb.AppendLine("AnimationFps=" + c.AnimationFps);
+                sb.AppendLine("ReduceMotion=" + (c.ReduceMotion ? 1 : 0));
                 sb.AppendLine("BackgroundPulse=" + (c.BackgroundPulse ? 1 : 0));
                 sb.AppendLine("HoldVisibility=" + (c.HoldVisibility ? 1 : 0));
                 sb.AppendLine("EnglishUi=" + (c.EnglishUi ? 1 : 0));
@@ -928,7 +1057,7 @@ namespace NativeVcrdbCrosshair
         {
             AccessibleRole = AccessibleRole.CheckButton;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
-            this.Size = new Size(48, 26);
+            this.Size = new Size(48, 30);
             this.Cursor = Cursors.Hand;
             timer = new System.Windows.Forms.Timer();
             timer.Interval = 15;
@@ -942,7 +1071,11 @@ namespace NativeVcrdbCrosshair
             base.Dispose(disposing);
         }
 
-        private void StartAnim() { if (!timer.Enabled) timer.Start(); }
+        private void StartAnim()
+        {
+            if (!Anim.AnimateUi || !Visible) { SetCheckedSilent(_checked); return; }
+            if (!timer.Enabled) timer.Start();
+        }
 
         private void OnTick(object s, EventArgs e)
         {
@@ -963,7 +1096,7 @@ namespace NativeVcrdbCrosshair
 
             int w = this.Width;
             int h = this.Height;
-            int trackH = 20;
+            int trackH = 22;
             int trackY = (h - trackH) / 2;
             Color track = Anim.LerpColor(Theme.Track, Theme.Accent, anim);
             using (SolidBrush tb = new SolidBrush(track))
@@ -971,10 +1104,10 @@ namespace NativeVcrdbCrosshair
                 g.FillPath(tb, p);
 
             int knob = 16;
-            int travel = w - knob - 4;
-            int kx = 2 + (int)(travel * anim);
+            int travel = w - knob - 6;
+            int kx = 3 + (int)(travel * anim);
             int ky = (h - knob) / 2;
-            using (SolidBrush kb = new SolidBrush(Color.White))
+            using (SolidBrush kb = new SolidBrush(Anim.LerpColor(Theme.Text, Theme.Bg, anim)))
                 g.FillEllipse(kb, kx, ky, knob, knob);
             base.OnPaint(e);
         }
@@ -989,6 +1122,7 @@ namespace NativeVcrdbCrosshair
         private int _min = 0;
         private int _max = 100;
         private bool isDragging = false;
+        private TextBox input;
         private bool hovered = false;
         private float thumbAnim = 0f;
         private System.Windows.Forms.Timer timer;
@@ -1027,7 +1161,7 @@ namespace NativeVcrdbCrosshair
         }
 
         private int TrackLeft() { return 8; }
-        private int TrackRight() { return ShowValue ? this.Width - 44 : this.Width - 8; }
+        private int TrackRight() { return ShowValue ? Width - 75 : Width - 8; }
 
         protected override void Dispose(bool disposing)
         {
@@ -1035,7 +1169,16 @@ namespace NativeVcrdbCrosshair
             base.Dispose(disposing);
         }
 
-        private void StartAnim() { if (!timer.Enabled) timer.Start(); }
+        private void StartAnim()
+        {
+            if (!Anim.AnimateUi || !Visible)
+            {
+                timer.Stop();
+                thumbAnim = hovered || isDragging ? 1f : 0f;
+                Invalidate();
+            }
+            else if (!timer.Enabled) timer.Start();
+        }
 
         private void OnTick(object s, EventArgs e)
         {
@@ -1047,7 +1190,52 @@ namespace NativeVcrdbCrosshair
 
         protected override void OnMouseEnter(EventArgs e) { hovered = true; StartAnim(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { hovered = false; StartAnim(); base.OnMouseLeave(e); }
-        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { Capture = true; isDragging = true; StartAnim(); UpdateValueFromMouse(e.X); } base.OnMouseDown(e); }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left) return;
+            if (ShowValue && e.X >= Width - 60) { EditValue(); return; }
+            Capture = true;
+            isDragging = true;
+            StartAnim();
+            UpdateValueFromMouse(e.X);
+        }
+
+        internal bool Editing { get { return input != null && input.Visible; } }
+
+        private void EditValue()
+        {
+            if (input == null)
+            {
+                input = new TextBox
+                {
+                    BackColor = Theme.BgPanelAlt, ForeColor = Theme.Text, Font = Font,
+                    TextAlign = HorizontalAlignment.Center, BorderStyle = BorderStyle.None,
+                    AccessibleName = AccessibleName, MaxLength = 5, TabStop = false
+                };
+                input.KeyDown += delegate(object sender, KeyEventArgs key)
+                {
+                    if (key.KeyCode != Keys.Enter && key.KeyCode != Keys.Escape) return;
+                    key.SuppressKeyPress = true;
+                    if (key.KeyCode == Keys.Escape) input.Text = Value.ToString();
+                    Focus();
+                };
+                input.Leave += delegate
+                {
+                    int value;
+                    if (Int32.TryParse(input.Text, out value)) Value = value;
+                    input.Hide();
+                    Invalidate();
+                };
+                Controls.Add(input);
+            }
+            input.Text = Value.ToString();
+            input.SetBounds(Width - 55, (Height - input.Height) / 2, 49, input.Height);
+            input.Show();
+            Invalidate();
+            input.Focus();
+            input.SelectAll();
+        }
         protected override void OnMouseMove(MouseEventArgs e) { if (isDragging) UpdateValueFromMouse(e.X); base.OnMouseMove(e); }
         protected override void OnMouseUp(MouseEventArgs e) { if (e.Button == MouseButtons.Left) Capture = false; base.OnMouseUp(e); }
         protected override void OnMouseCaptureChanged(EventArgs e)
@@ -1064,6 +1252,7 @@ namespace NativeVcrdbCrosshair
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
+            if (e.KeyCode == Keys.Enter && ShowValue) { EditValue(); e.SuppressKeyPress = true; return; }
             if (e.KeyCode == Keys.Left || e.KeyCode == Keys.Down) Value--;
             else if (e.KeyCode == Keys.Right || e.KeyCode == Keys.Up) Value++;
             else if (e.KeyCode == Keys.Home) Value = Minimum;
@@ -1089,7 +1278,7 @@ namespace NativeVcrdbCrosshair
 
             int tl = TrackLeft();
             int tr = TrackRight();
-            int trackH = 5;
+            int trackH = 4;
             int trackY = (this.Height - trackH) / 2;
             float pct = _max == _min ? 0 : (float)(_value - _min) / (_max - _min);
             int fillW = (int)((tr - tl) * pct);
@@ -1099,11 +1288,11 @@ namespace NativeVcrdbCrosshair
                 g.FillPath(bg, p);
 
             if (fillW > 0)
-                using (SolidBrush fb = new SolidBrush(Theme.AccentInk))
+                using (SolidBrush fb = new SolidBrush(Enabled ? Theme.AccentInk : Theme.Track))
                 using (GraphicsPath p = Draw.RoundRect(tl, trackY, fillW, trackH, trackH / 2))
                     g.FillPath(fb, p);
 
-            int baseR = 11;
+            int baseR = 12;
             int r = baseR + (int)(4 * thumbAnim);
             int thumbX = tl + fillW - r / 2;
             int thumbY = (this.Height - r) / 2;
@@ -1117,8 +1306,19 @@ namespace NativeVcrdbCrosshair
             if (ShowValue)
             {
                 string txt = _value.ToString() + Suffix;
-                Rectangle vr = new Rectangle(this.Width - 42, 0, 42, this.Height);
-                TextRenderer.DrawText(g, txt, this.Font, vr, Theme.Text, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                Rectangle vr = new Rectangle(Width - 60, 1, 59, Height - 2);
+                if (Editing)
+                {
+                    using (var shape = Draw.RoundRect(vr.X, vr.Y, vr.Width - 1, vr.Height - 1, 6))
+                    using (var brush = new SolidBrush(Theme.BgPanelAlt))
+                    using (var pen = new Pen(Theme.Accent, 1.6f))
+                    {
+                        g.FillPath(brush, shape);
+                        g.DrawPath(pen, shape);
+                    }
+                }
+                else Glass.Card(g, vr, 6, Theme.BgPanelAlt, isDragging);
+                if (!Editing) TextRenderer.DrawText(g, txt, Font, vr, Theme.Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
             base.OnPaint(e);
         }
@@ -1131,9 +1331,8 @@ namespace NativeVcrdbCrosshair
     {
         private bool hovered = false;
         private bool pressed = false;
-        private Color current;
-        private bool hasInit = false;
-        private System.Windows.Forms.Timer timer;
+        internal string Glyph;
+        internal Color Sample;
         public bool Ghost = false;
         public int CornerRadius = 10;
         protected override int FocusRadius { get { return Glass.Material == GlassMaterial.Technical ? Math.Min(CornerRadius, 5) : CornerRadius; } }
@@ -1143,12 +1342,8 @@ namespace NativeVcrdbCrosshair
             AccessibleRole = AccessibleRole.PushButton;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
             this.Size = new Size(150, 40);
-            this.Font = new Font("Segoe UI Semibold", 9.75F);
-            this.ForeColor = Color.White;
+            this.Font = Theme.ButtonFont;
             this.Cursor = Cursors.Hand;
-            timer = new System.Windows.Forms.Timer();
-            timer.Interval = 15;
-            timer.Tick += new EventHandler(OnTick);
         }
 
         private bool selected;
@@ -1158,52 +1353,126 @@ namespace NativeVcrdbCrosshair
             set { selected = value; ResetTheme(); }
         }
 
-        private Color TargetColor()
+        internal bool Segment;
+        private float heat, from;
+        private int started;
+        private static readonly List<ModernButton> transitions = new List<ModernButton>();
+        private static readonly Timer fade = new Timer { Interval = 16 };
+
+        static ModernButton()
         {
-            if (!Enabled) return Theme.BgPanel;
-            if (Ghost && !Selected) return hovered ? Theme.BgCard : Theme.BgPanelAlt;
-            return pressed ? Theme.AccentPressed : (hovered ? Theme.AccentHover : Theme.Accent);
+            fade.Tick += delegate
+            {
+                int now = Environment.TickCount;
+                for (int i = transitions.Count - 1; i >= 0; i--)
+                {
+                    var item = transitions[i];
+                    float t = !item.Visible || !Anim.AnimateUi ? 1f : Math.Min(1f, unchecked(now - item.started) / 180f);
+                    float target = item.hovered ? 1f : 0f;
+                    item.heat = target + (item.from - target) * (1f-t) * (1f-t);
+                    if (t >= 1f) transitions.RemoveAt(i);
+                    item.Invalidate();
+                }
+                if (transitions.Count == 0) fade.Stop();
+            };
         }
 
-        public void ResetTheme() { hasInit = false; Invalidate(); }
-
-        protected override void OnEnabledChanged(EventArgs e)
+        private void SetHover(bool value)
         {
-            ResetTheme();
-            base.OnEnabledChanged(e);
+            hovered = value && Enabled;
+            if (!hovered) pressed = false;
+            if (Anim.AnimateUi && Visible)
+            {
+                from = heat;
+                started = Environment.TickCount;
+                if (!transitions.Contains(this)) transitions.Add(this);
+                fade.Start();
+            }
+            else
+            {
+                heat = hovered ? 1f : 0f;
+                EndTransition();
+            }
+            Invalidate();
+        }
+
+        private void EndTransition()
+        {
+            if (transitions.Remove(this) && transitions.Count == 0) fade.Stop();
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) timer.Dispose();
+            if (disposing) EndTransition();
             base.Dispose(disposing);
         }
 
-        private void StartAnim() { if (!timer.Enabled) timer.Start(); }
+        public void ResetTheme() { Invalidate(); }
 
-        private void OnTick(object s, EventArgs e)
+        protected override void OnEnabledChanged(EventArgs e)
         {
-            Color target = TargetColor();
-            current = Anim.LerpColor(current, target, 0.3f);
-            if (Math.Abs(current.R - target.R) < 3 && Math.Abs(current.G - target.G) < 3 && Math.Abs(current.B - target.B) < 3)
-            { current = target; timer.Stop(); }
+            if (!Enabled) { pressed = hovered = false; heat = 0; EndTransition(); }
             Invalidate();
+            base.OnEnabledChanged(e);
         }
-
-        protected override void OnMouseEnter(EventArgs e) { hovered = true; StartAnim(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hovered = false; pressed = false; StartAnim(); base.OnMouseLeave(e); }
-        protected override void OnMouseDown(MouseEventArgs e) { pressed = true; StartAnim(); base.OnMouseDown(e); }
-        protected override void OnMouseUp(MouseEventArgs e) { pressed = false; StartAnim(); base.OnMouseUp(e); }
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            if (!Visible) { pressed = hovered = false; heat = 0; EndTransition(); }
+            base.OnVisibleChanged(e);
+        }
+        protected override void OnMouseEnter(EventArgs e) { SetHover(true); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { SetHover(false); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { pressed = e.Button == MouseButtons.Left; Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { pressed = false; Invalidate(); base.OnMouseUp(e); }
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            if (!Capture && pressed) { pressed = false; Invalidate(); }
+            base.OnMouseCaptureChanged(e);
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            if (!hasInit) { current = TargetColor(); hasInit = true; }
-            Graphics g = e.Graphics;
+            var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            bool primary = !Ghost && Enabled;
+            int shift = pressed ? 1 : primary && heat > .55f && Anim.AnimateUi ? -1 : 0;
+            var frame = ClientRectangle;
+            if (Segment)
+                Glass.Segment(g, frame, Selected, pressed ? 1f : heat);
+            else
+            {
+                if (primary) { frame.Inflate(0, -1); frame.Offset(0, shift); }
+                Glass.Button(g, frame, FocusRadius, primary, Selected, heat, pressed, Enabled, Name);
+            }
 
-            Glass.Card(g, ClientRectangle, CornerRadius, current, Selected || !Ghost);
-            Color tc = !Enabled ? Theme.TextDim : Ghost ? Theme.Text : Color.White;
-            TextRenderer.DrawText(g, this.Text, this.Font, this.ClientRectangle, tc, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            Color ink = !Enabled ? Anim.LerpColor(Theme.BgPanel, Theme.TextDim, .61f)
+                : primary ? Color.FromArgb(36, 18, 28)
+                : Selected ? Theme.Text : Anim.LerpColor(Color.FromArgb(234, 212, 222), Color.White, heat);
+            const TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            int textWidth = Text.Length == 0 ? 0 : TextRenderer.MeasureText(g, Text, Font,
+                new Size(Int32.MaxValue, Int32.MaxValue), flags).Width;
+            int icon = !Sample.IsEmpty ? 14 : Glyph != null ? 18 : 0;
+            int gap = icon == 0 || textWidth == 0 ? 0 : 8;
+            if (textWidth + icon + gap > Width - 10 && icon > 0) gap = 4;
+            if (textWidth + icon + gap > Width - 8 && icon > 0 && Sample.IsEmpty) icon = gap = 0;
+            int x = Math.Max(4, (Width - textWidth - icon - gap) / 2);
+            int y = Height / 2 + shift;
+            if (!Sample.IsEmpty)
+            {
+                using (var brush = new SolidBrush(Sample)) g.FillEllipse(brush, x, y-7, 14, 14);
+                if (Selected) Draw.DrawGlyph(g, "check", new Rectangle(x-2, y-9, 18, 18), Theme.Bg);
+            }
+            else if (icon > 0)
+            {
+                Color glyphInk = !Enabled || primary || Glyph == "eye-off" ? ink : Anim.LerpColor(Theme.AccentInk, Color.White, heat);
+                Draw.DrawGlyph(g, Glyph, new Rectangle(x, y-9, 18, 18), glyphInk);
+            }
+            if (textWidth > 0)
+            {
+                int start = x + icon + gap;
+                TextRenderer.DrawText(g, Text, Font, new Rectangle(start, shift, Width - 4 - start, Height),
+                    ink, flags | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            }
             base.OnPaint(e);
         }
     }
@@ -1215,16 +1484,13 @@ namespace NativeVcrdbCrosshair
     {
         private bool hovered = false;
         private bool selected = false;
-        private float hoverAnim = 0f;
-        private float selAnim = 0f;
-        private System.Windows.Forms.Timer timer;
         private string glyph;
         public int PageIndex;
 
         public bool Selected
         {
             get { return selected; }
-            set { if (selected != value) { selected = value; StartAnim(); } }
+            set { if (selected != value) { selected = value; Invalidate(); } }
         }
 
         public NavItem(string text, string glyphKey, int pageIndex)
@@ -1236,49 +1502,30 @@ namespace NativeVcrdbCrosshair
             this.PageIndex = pageIndex;
             this.Size = new Size(160, 42);
             this.Cursor = Cursors.Hand;
-            this.Font = new Font("Segoe UI", 9.75F);
-            timer = new System.Windows.Forms.Timer();
-            timer.Interval = 15;
-            timer.Tick += new EventHandler(OnTick);
+            this.Font = Theme.NavFont;
         }
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) timer.Dispose();
-            base.Dispose(disposing);
-        }
-
-        private void StartAnim() { if (!timer.Enabled) timer.Start(); }
-
-        private void OnTick(object s, EventArgs e)
-        {
-            float ht = hovered ? 1f : 0f;
-            float st = selected ? 1f : 0f;
-            hoverAnim = hoverAnim + (ht - hoverAnim) * 0.3f;
-            selAnim = selAnim + (st - selAnim) * 0.3f;
-            bool done = Math.Abs(ht - hoverAnim) < 0.01f && Math.Abs(st - selAnim) < 0.01f;
-            if (done) { hoverAnim = ht; selAnim = st; timer.Stop(); }
-            Invalidate();
-        }
-
-        protected override void OnMouseEnter(EventArgs e) { hovered = true; StartAnim(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { hovered = false; StartAnim(); base.OnMouseLeave(e); }
+        protected override void OnMouseEnter(EventArgs e) { hovered = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hovered = false; Invalidate(); base.OnMouseLeave(e); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            float hi = Math.Max(hoverAnim * 0.5f, selAnim);
-            if (hi > 0.01f)
+            if (selected || hovered)
             {
-                Color bg = Anim.LerpColor(Theme.BgPanel, Anim.LerpColor(Theme.BgCard, Theme.Accent, selAnim * 0.54f), hi);
-                Glass.Card(g, new Rectangle(0, 3, Width, Height - 6), 10, bg, Selected);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                bool rose = Theme.Current == AccentTheme.Burgundy;
+                Color tint = selected && rose ? Color.FromArgb(172, 66, 101) : Theme.Accent;
+                using (var shape = Draw.RoundRect(0, 1, Width-1, Height-3, 10))
+                using (var fill = new SolidBrush(Color.FromArgb(selected ? (rose ? 62 : 34) : 21, tint)))
+                using (var edge = new Pen(Color.FromArgb(50, Theme.Accent)))
+                {
+                    g.FillPath(fill, shape);
+                    if (selected) g.DrawPath(edge, shape);
+                }
             }
-
-            Color iconColor = Anim.LerpColor(Theme.TextDim, Theme.AccentInk, selAnim);
-            Color textColor = Anim.LerpColor(Theme.TextDim, Theme.Text, Math.Max(selAnim, hoverAnim));
-
+            Color iconColor = selected ? Theme.Accent : Theme.TextDim;
+            Color textColor = selected ? Theme.Text : hovered ? Theme.AccentInk : Theme.TextDim;
             Rectangle ir = new Rectangle(14, (this.Height - 18) / 2, 18, 18);
             Draw.DrawGlyph(g, glyph, ir, iconColor);
 
@@ -1298,12 +1545,10 @@ namespace NativeVcrdbCrosshair
         private int hoverIndex = -1;
         private int[] starts;
         private int[] widths;
-        private float indX, indW;
-        private bool indInit = false;
-        private System.Windows.Forms.Timer timer;
         public event EventHandler SelectedIndexChanged;
 
         public int SelectedIndex { get { return selected; } }
+        internal string SelectedTitle { get { return tabs[selected]; } }
 
         public TabStrip(string[] tabs)
         {
@@ -1311,46 +1556,23 @@ namespace NativeVcrdbCrosshair
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
             this.tabs = tabs;
             this.Size = new Size(500, 42);
-            this.Font = new Font("Segoe UI Semibold", 9.75F);
+            this.Font = Theme.ButtonFont;
             this.Cursor = Cursors.Hand;
-            timer = new System.Windows.Forms.Timer();
-            timer.Interval = 15;
-            timer.Tick += new EventHandler(OnTick);
             AccessibleName = UiText.Get("Nişangâh bileşenleri");
-            Layout2();
-        }
-
-        private void Layout2()
-        {
+            AccessibleDescription = tabs[0];
             starts = new int[tabs.Length];
             widths = new int[tabs.Length];
-            int x = 0;
+            Resize += delegate { LayoutTabs(); };
+            LayoutTabs();
+        }
+
+        private void LayoutTabs()
+        {
             for (int i = 0; i < tabs.Length; i++)
             {
-                Size sz = TextRenderer.MeasureText(tabs[i], this.Font);
-                int w = sz.Width + 28;
-                starts[i] = x;
-                widths[i] = w;
-                x += w;
+                starts[i] = Width * i / tabs.Length;
+                widths[i] = Width * (i + 1) / tabs.Length - starts[i];
             }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) timer.Dispose();
-            base.Dispose(disposing);
-        }
-
-        private void StartAnim() { if (!timer.Enabled) timer.Start(); }
-
-        private void OnTick(object s, EventArgs e)
-        {
-            float tx = starts[selected] + 14;
-            float tw = widths[selected] - 28;
-            indX = indX + (tx - indX) * 0.3f;
-            indW = indW + (tw - indW) * 0.3f;
-            if (Math.Abs(tx - indX) < 0.5f && Math.Abs(tw - indW) < 0.5f) { indX = tx; indW = tw; timer.Stop(); }
-            Invalidate();
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -1386,9 +1608,9 @@ namespace NativeVcrdbCrosshair
 
         private void SelectTab(int index)
         {
-            if (index < 0 || index == selected) return;
+            if (index < 0 || index >= tabs.Length || index == selected) return;
             selected = index;
-            indInit = false;
+            AccessibleDescription = tabs[index];
             Invalidate();
             if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty);
         }
@@ -1402,25 +1624,15 @@ namespace NativeVcrdbCrosshair
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            if (!indInit) { indX = starts[selected] + 14; indW = widths[selected] - 28; indInit = true; }
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            using (Pen pen = new Pen(Theme.Border, 1f))
-                g.DrawLine(pen, 0, this.Height - 1, this.Width, this.Height - 1);
-
+            var g = e.Graphics;
+            Glass.SegmentTrack(g, ClientRectangle);
             for (int i = 0; i < tabs.Length; i++)
             {
-                if (i == selected)
-                    Glass.Card(g, new Rectangle(starts[i] + 1, 1, widths[i] - 2, Height - 6), 10, Theme.BgCard, true);
-                Color c = (i == selected) ? Theme.Text : (i == hoverIndex ? Theme.Text : Theme.TextDim);
-                Rectangle tr = new Rectangle(starts[i], 0, widths[i], this.Height - 4);
-                TextRenderer.DrawText(g, tabs[i], this.Font, tr, c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                var tr = new Rectangle(starts[i]+3, 4, widths[i]-6, Height-8);
+                Glass.Segment(g, tr, i == selected, i == hoverIndex ? 1f : 0f);
+                Color c = i == selected || i == hoverIndex ? Theme.Text : Theme.TextDim;
+                TextRenderer.DrawText(g, tabs[i], Font, tr, c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
-
-            using (SolidBrush b = new SolidBrush(Theme.Accent))
-            using (GraphicsPath p = Draw.RoundRect((int)indX, this.Height - 3, (int)indW, 3, 2))
-                g.FillPath(b, p);
             base.OnPaint(e);
         }
     }
@@ -1432,10 +1644,12 @@ namespace NativeVcrdbCrosshair
     {
         private VcrdbSettings settings;
         private Bitmap background;
+        private readonly PreviewBuffer alphaBuffer = new PreviewBuffer();
         private int backdropMode = -1;
         private GlassMaterial backdropMaterial;
         private readonly Timer pulseTimer;
         private float phase;
+        private int lastTick;
         internal int BgMode { get; private set; }
 
         internal void SetBackgroundMode(int mode)
@@ -1450,8 +1664,13 @@ namespace NativeVcrdbCrosshair
             settings = s.Clone();
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
             Size = new Size(230, 200);
-            pulseTimer = new Timer { Interval = 33 };
-            pulseTimer.Tick += delegate { phase = (phase + 0.18f) % ((float)Math.PI * 2); Invalidate(); };
+            pulseTimer = new Timer { Interval = Anim.Interval };
+            pulseTimer.Tick += delegate
+            {
+                phase = (float)Anim.NextPhase(phase, ref lastTick);
+                if (BgMode == VisibilityScenes.Motion) Invalidate();
+                else Invalidate(CrosshairRenderer.PreviewBounds(ClientRectangle, CenterX, CenterY, settings, Zoom * 1.07f));
+            };
             VisibleChanged += delegate { SyncAnimation(); };
             AccessibleName = UiText.Get("Canlı nişangâh önizlemesi");
             AccessibleRole = AccessibleRole.Graphic;
@@ -1459,9 +1678,8 @@ namespace NativeVcrdbCrosshair
 
         public void SetSettings(VcrdbSettings s)
         {
-            settings = s.Clone();
+            settings.CopyFrom(s);
             SyncAnimation();
-            Invalidate();
         }
 
         internal void SyncAnimation()
@@ -1469,9 +1687,12 @@ namespace NativeVcrdbCrosshair
             if (Disposing || IsDisposed) return;
             var form = FindForm();
             bool active = Visible && (form == null || form.WindowState != FormWindowState.Minimized);
+            if (!pulseTimer.Enabled) lastTick = Environment.TickCount;
+            pulseTimer.Interval = Anim.Interval;
             pulseTimer.Enabled = active && (BgMode == VisibilityScenes.Motion ||
                 (settings.Pulse && settings.Opacity > 0 && (settings.DotShow || settings.HasVisibleArms)));
             if (!pulseTimer.Enabled) phase = 0;
+            if (!active || settings.Opacity == 0 || settings.Opacity == 255 || (!settings.DotShow && !settings.HasVisibleArms)) alphaBuffer.Dispose();
             if (!active && background != null)
             {
                 background.Dispose();
@@ -1480,16 +1701,20 @@ namespace NativeVcrdbCrosshair
             if (active) Invalidate();
         }
 
+        private double CenterX { get { return Width / 2.0 + settings.OffsetX * 0.18 * Zoom; } }
+        private double CenterY { get { return Height / 2.0 + settings.OffsetY * 0.18 * Zoom; } }
+
         private void UpdateBackdrop()
         {
-            if (background != null && background.Size == ClientSize && backdropMode == BgMode && backdropMaterial == Glass.Material) return;
+            if (background != null && background.Size == ClientSize && backdropMode == BgMode && (BgMode != 0 || backdropMaterial == Glass.Material)) return;
             if (background != null) background.Dispose();
-            background = new Bitmap(Width, Height);
+            background = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
             backdropMode = BgMode;
             backdropMaterial = Glass.Material;
             using (var g = Graphics.FromImage(background))
             {
-                if (BgMode < VisibilityScenes.Sky) Optics.PaintBackdrop(g, ClientRectangle, BgMode);
+                if (BgMode == NightScene.Mode) NightScene.Paint(g, ClientRectangle);
+                else if (BgMode < VisibilityScenes.Sky) Optics.PaintBackdrop(g, ClientRectangle, BgMode);
                 else VisibilityScenes.Paint(g, ClientRectangle, BgMode);
             }
         }
@@ -1501,26 +1726,29 @@ namespace NativeVcrdbCrosshair
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var state = g.Save();
-            using (var shape = Draw.RoundRect(0, 0, Width - 1, Height - 1, 22))
+            using (var shape = Draw.RoundRect(0, 0, Width - 1, Height - 1, 15))
             {
-                g.SetClip(shape);
-                g.DrawImageUnscaled(background, 0, 0);
+                g.SetClip(shape, CombineMode.Intersect);
+                g.DrawImage(background, e.ClipRectangle, e.ClipRectangle, GraphicsUnit.Pixel);
                 if (BgMode == VisibilityScenes.Motion) VisibilityScenes.PaintMotion(g, ClientRectangle, phase);
-                double x = Width / 2.0 + settings.OffsetX * 0.18 * Zoom;
-                double y = Height / 2.0 + settings.OffsetY * 0.18 * Zoom;
                 float scale = settings.Pulse ? (float)(1 + 0.07 * Math.Sin(phase)) : 1;
-                CrosshairRenderer.RenderPreview(g, ClientRectangle, x, y, settings, Zoom * scale);
-                Color tag = BgMode == 2 || BgMode == VisibilityScenes.Sky ? Theme.Bg : Optics.WarmInk;
-                using (var font = new Font("Consolas", 9.5f))
-                {
-                    TextRenderer.DrawText(g, "X/Y", font, new Point(17, Height - 34), tag);
-                    TextRenderer.DrawText(g, String.Format("{0:0.0}×", Zoom), font,
-                        new Rectangle(0, Height - 34, Width - 16, 21), tag, TextFormatFlags.Right);
-                }
+                CrosshairRenderer.RenderPreview(g, ClientRectangle, CenterX, CenterY, settings, Zoom * scale, alphaBuffer);
                 g.Restore(state);
+                if (ClientRectangle.Contains(e.ClipRectangle) && e.ClipRectangle.Left > 30 && e.ClipRectangle.Top > 30 &&
+                    e.ClipRectangle.Right < Width - 30 && e.ClipRectangle.Bottom < Height - 30) return;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using (var edge = new LinearGradientBrush(ClientRectangle, Color.FromArgb(183, 137, 149), Theme.Border, 66f))
                 using (var pen = new Pen(edge)) g.DrawPath(pen, shape);
+            }
+            Color tag = BgMode == 2 || BgMode == VisibilityScenes.Sky ? Theme.Bg : Theme.Text;
+            using (var pen = new Pen(Color.FromArgb(170,tag), 1.4f))
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    int dx = (i & 1) == 0 ? 1 : -1, dy = i < 2 ? 1 : -1;
+                    int x = dx == 1 ? 16 : Width-17, y = dy == 1 ? 16 : Height-17;
+                    g.DrawLines(pen, new[] { new Point(x+dx*13,y),new Point(x,y),new Point(x,y+dy*13) });
+                }
             }
         }
 
@@ -1529,6 +1757,7 @@ namespace NativeVcrdbCrosshair
             if (disposing)
             {
                 pulseTimer.Dispose();
+                alphaBuffer.Dispose();
                 if (background != null) { background.Dispose(); background = null; }
             }
             base.Dispose(disposing);
@@ -1543,8 +1772,9 @@ namespace NativeVcrdbCrosshair
     {
         private VcrdbSettings preview;
         private string title;
-        private float hoverAnim = 0f;
-        private System.Windows.Forms.Timer timer;
+        private static readonly Font CardFont = new Font("Segoe UI Semibold", 12f, GraphicsUnit.Pixel);
+        private bool hovered;
+        internal VcrdbSettings Design { get { return preview; } }
         public string ProfileName;   // null => yerleşik preset
         public event EventHandler Activated;
         public event EventHandler DeleteRequested;
@@ -1560,30 +1790,11 @@ namespace NativeVcrdbCrosshair
             this.ProfileName = profileName;
             this.Size = new Size(116, 114);
             this.Cursor = Cursors.Hand;
-            this.Font = new Font("Segoe UI", 8.5F);
-            timer = new System.Windows.Forms.Timer();
-            timer.Interval = 15;
-            timer.Tick += new EventHandler(OnTick);
+            this.Font = CardFont;
         }
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) timer.Dispose();
-            base.Dispose(disposing);
-        }
-
-        private void StartAnim() { if (!timer.Enabled) timer.Start(); }
-
-        private void OnTick(object s, EventArgs e)
-        {
-            float t = (ClientRectangle.Contains(PointToClient(Control.MousePosition))) ? 1f : 0f;
-            hoverAnim = hoverAnim + (t - hoverAnim) * 0.3f;
-            if (Math.Abs(t - hoverAnim) < 0.01f) { hoverAnim = t; timer.Stop(); }
-            Invalidate();
-        }
-
-        protected override void OnMouseEnter(EventArgs e) { StartAnim(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { StartAnim(); base.OnMouseLeave(e); }
+        protected override void OnMouseEnter(EventArgs e) { hovered = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hovered = false; Invalidate(); base.OnMouseLeave(e); }
 
         protected override void OnClick(EventArgs e)
         {
@@ -1610,17 +1821,22 @@ namespace NativeVcrdbCrosshair
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            Color bg = Anim.LerpColor(Theme.BgCard, Theme.Accent, hoverAnim * 0.38f);
-            Glass.Card(g, ClientRectangle, 14, bg, hoverAnim > 0.25f);
+            Color bg = hovered ? Anim.LerpColor(Theme.BgPanel, Theme.Accent, 0.13f) : Theme.BgPanel;
+            Glass.Card(g, ClientRectangle, 14, bg, hovered);
             bool hasTags = !String.IsNullOrEmpty(SecondaryText);
-            int footer = hasTags ? 36 : 22;
-            CrosshairRenderer.RenderPreview(g, ClientRectangle, Width / 2.0, (Height - footer) / 2.0, preview, 1.9f);
+            int footer = hasTags ? 40 : 26;
+            int room = Math.Min(Width, Height - footer) - 8;
+            float zoom = Math.Min(1.9f, room / (2f * CrosshairRenderer.Radius(preview, 1f)));
+            var state = g.Save();
+            g.SetClip(new Rectangle(4, 4, Width - 8, Height - footer - 5), CombineMode.Intersect);
+            CrosshairRenderer.RenderPreview(g, ClientRectangle, Width / 2.0, (Height - footer) / 2.0, preview, zoom);
+            g.Restore(state);
 
             Rectangle tr = new Rectangle(3, Height - footer, Width - 6, 20);
             if (hasTags)
                 TextRenderer.DrawText(g, SecondaryText, Font, new Rectangle(3, Height - 18, Width - 6, 16),
                     Theme.TextDim, TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
-            TextRenderer.DrawText(g, title, this.Font, tr, Anim.LerpColor(Theme.TextDim, Theme.Text, hoverAnim),
+            TextRenderer.DrawText(g, title, this.Font, tr, hovered ? Theme.Text : Theme.TextDim,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
             base.OnPaint(e);
         }
@@ -1643,6 +1859,8 @@ namespace NativeVcrdbCrosshair
             this.SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
             this.Size = new Size(200, 22);
             this.Cursor = Cursors.Cross;
+            AccessibleName = UiText.Get("Renk spektrumu");
+            TabStop = true;
             _selectedColor = Color.Lime;
         }
 
@@ -1686,7 +1904,17 @@ namespace NativeVcrdbCrosshair
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            if (spectrum != null) e.Graphics.DrawImageUnscaled(spectrum, 0, 0);
+            if (spectrum != null)
+            {
+                var state = e.Graphics.Save();
+                using (var frame = Draw.RoundRect(0, 0, Width, Height, 8))
+                {
+                    e.Graphics.SetClip(frame);
+                    e.Graphics.DrawImageUnscaled(spectrum, 0, 0);
+                }
+                e.Graphics.Restore(state);
+            }
+            if (Focused && ShowFocusCues) Glass.FocusRing(e.Graphics, ClientRectangle);
             if (markerX >= 0)
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -1695,18 +1923,52 @@ namespace NativeVcrdbCrosshair
             }
         }
 
+        protected override bool IsInputKey(Keys keyData)
+        {
+            var key = keyData & Keys.KeyCode;
+            return key == Keys.Left || key == Keys.Right || key == Keys.Down || key == Keys.Up || base.IsInputKey(keyData);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            int step = e.Shift ? 10 : 1;
+            int x = markerX < 0 ? Width / 2 : markerX, y = markerY < 0 ? Height / 2 : markerY;
+            switch (e.KeyCode)
+            {
+                case Keys.Left: x -= step; break;
+                case Keys.Right: x += step; break;
+                case Keys.Up: y -= step; break;
+                case Keys.Down: y += step; break;
+                default: base.OnKeyDown(e); return;
+            }
+            PickColor(x, y);
+            e.SuppressKeyPress = true;
+        }
+
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+
+        internal void SyncColor(Color color)
+        {
+            if (color.ToArgb() == _selectedColor.ToArgb()) return;
+            _selectedColor = color;
+            markerX = markerY = -1;
+            Invalidate();
+        }
+
         private void PickColor(int x, int y)
         {
             if (spectrum == null) return;
             x = Math.Max(0, Math.Min(this.Width - 1, x));
             y = Math.Max(0, Math.Min(this.Height - 1, y));
+            if (markerX == x && markerY == y) return;
             markerX = x; markerY = y;
             _selectedColor = spectrum.GetPixel(x, y);
             Invalidate();
             if (ColorChanged != null) ColorChanged(this, EventArgs.Empty);
         }
 
-        protected override void OnMouseDown(MouseEventArgs e) { PickColor(e.X, e.Y); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { Focus(); PickColor(e.X, e.Y); } base.OnMouseDown(e); }
         protected override void OnMouseMove(MouseEventArgs e) { if (e.Button == MouseButtons.Left) PickColor(e.X, e.Y); }
     }
 
@@ -1724,9 +1986,9 @@ namespace NativeVcrdbCrosshair
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint | ControlStyles.Selectable, true);
             this.TabStop = true;
-            this.Size = new Size(180, 36);
+            this.Size = new Size(232, 38);
             this.Cursor = Cursors.Hand;
-            this.Font = new Font("Segoe UI Semibold", 9.75F);
+            this.Font = Theme.ButtonFont;
         }
 
         protected override bool IsInputKey(Keys keyData)
@@ -1801,7 +2063,7 @@ namespace NativeVcrdbCrosshair
         public PromptForm(string title, string def)
         {
             this.FormBorderStyle = FormBorderStyle.None;
-            this.Size = new Size(360, 152);
+            this.Size = new Size(396, 169);
             this.StartPosition = FormStartPosition.CenterParent;
             this.BackColor = Theme.BgPanel;
 
@@ -1811,27 +2073,25 @@ namespace NativeVcrdbCrosshair
             this.Controls.Add(border);
 
             Label t = new Label();
-            t.Text = title; t.ForeColor = Theme.Text; t.Font = new Font("Segoe UI Semibold", 11F);
+            t.Text = title.TrimEnd(':'); t.ForeColor = Theme.Text; t.Font = new Font("Segoe UI Semibold", 17f, GraphicsUnit.Pixel);
             t.Location = new Point(20, 18); t.AutoSize = true;
             border.Controls.Add(t);
 
-            box = new TextBox();
-            box.Text = def; box.Location = new Point(20, 52); box.Width = 320;
-            box.BackColor = Theme.BgPanelAlt; box.ForeColor = Theme.Text;
-            box.BorderStyle = BorderStyle.FixedSingle; box.Font = new Font("Segoe UI", 10F);
+            box = new StudioTextBox { Text = def, MaxLength = 40, AccessibleName = t.Text };
             box.KeyDown += new KeyEventHandler(OnBoxKey);
-            border.Controls.Add(box);
+            new FieldFrame(border, box, new Rectangle(20, 53, 356, 38));
 
             ModernButton ok = new ModernButton();
-            ok.Text = UiText.Get("Tamam"); ok.Location = new Point(178, 100); ok.Size = new Size(76, 34);
+            ok.Text = UiText.Get("Tamam"); ok.Location = new Point(273, 110); ok.Size = new Size(103, 38);
             ok.Click += new EventHandler(OnOk);
             border.Controls.Add(ok);
 
             ModernButton cancel = new ModernButton();
-            cancel.Text = UiText.Get("İptal"); cancel.Ghost = true; cancel.Location = new Point(262, 100); cancel.Size = new Size(76, 34);
+            cancel.Text = UiText.Get("İptal"); cancel.Ghost = true; cancel.Location = new Point(161, 110); cancel.Size = new Size(102, 38);
             cancel.Click += new EventHandler(OnCancel);
             border.Controls.Add(cancel);
 
+            using (var shape = Draw.RoundRect(0, 0, Width, Height, 14)) Region = new Region(shape);
             this.Shown += new EventHandler(OnShownFocus);
         }
 
@@ -1860,41 +2120,36 @@ namespace NativeVcrdbCrosshair
     // ============================================================
     //  STATUS PILL (üst bar durum göstergesi)
     // ============================================================
-    public class StatusPill : GlassControl
+    public class StatusPill : ModernButton
     {
-        private bool on = true;
         public event EventHandler Toggled;
-        protected override int FocusRadius { get { return Height / 2; } }
 
-        public bool On { get { return on; } set { on = value; Invalidate(); } }
+        public bool On
+        {
+            get { return Selected; }
+            set
+            {
+                Selected = value;
+                Glyph = value ? "eye" : "eye-off";
+                Text = UiText.Get(value ? "Görünür" : "Gizli");
+                AccessibleDescription = Text;
+                if (IsHandleCreated) AccessibilityNotifyClients(AccessibleEvents.StateChange, -1);
+            }
+        }
 
         public StatusPill()
         {
             AccessibleRole = AccessibleRole.CheckButton;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
-            this.Size = new Size(108, 28);
-            this.Cursor = Cursors.Hand;
-            this.Font = new Font("Segoe UI Semibold", 8.5F);
+            Size = new Size(112, 34);
+            Ghost = true;
+            CornerRadius = 17;
+            On = true;
         }
 
-        protected override void OnClick(EventArgs e) { if (Toggled != null) Toggled(this, EventArgs.Empty); base.OnClick(e); }
-
-        protected override void OnPaint(PaintEventArgs e)
+        protected override void OnClick(EventArgs e)
         {
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            Color dot = on ? Glass.Success : Theme.TextDim;
-            using (SolidBrush b = new SolidBrush(Theme.BgCard))
-            using (GraphicsPath p = Draw.RoundRect(0, 0, this.Width, this.Height, this.Height / 2))
-                g.FillPath(b, p);
-            using (SolidBrush gl = new SolidBrush(Color.FromArgb(70, dot)))
-                g.FillEllipse(gl, 11, this.Height / 2 - 7, 14, 14);
-            using (SolidBrush db = new SolidBrush(dot))
-                g.FillEllipse(db, 14, this.Height / 2 - 4, 8, 8);
-            Rectangle tr = new Rectangle(28, 0, this.Width - 32, this.Height);
-            TextRenderer.DrawText(g, UiText.Get(on ? "GÖRÜNÜR" : "GİZLİ"), this.Font, tr, Theme.Text,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
-            base.OnPaint(e);
+            if (Toggled != null) Toggled(this, EventArgs.Empty);
+            base.OnClick(e);
         }
     }
 
@@ -1914,11 +2169,11 @@ namespace NativeVcrdbCrosshair
         private const int HOTKEY_ID = 0xB001;
         private const uint MOD_ALT = 0x1, MOD_CONTROL = 0x2, MOD_SHIFT = 0x4, MOD_NOREPEAT = 0x4000;
 
-        private const int FORM_W = 1152;
-        private const int FORM_H = 738;
-        private const int TITLE_H = 68;
+        private const int FORM_W = 1184;
+        private const int FORM_H = 716;
+        private const int TITLE_H = 60;
         private const int SIDEBAR_W = 172;
-        private const int PREVIEW_W = 434;
+        private const int PREVIEW_W = 466;
         private int BODY_H { get { return FORM_H - TITLE_H; } }
         private const int CONTENT_W = FORM_W - SIDEBAR_W - PREVIEW_W;
         private readonly bool compact;
@@ -1937,6 +2192,8 @@ namespace NativeVcrdbCrosshair
         private ToolStripMenuItem overlayMenuItem;
         private Icon appIcon;
         private Bitmap titleLogo;
+        private Label shortcutReadout;
+        private readonly ToolTip hints = new ToolTip { InitialDelay = 450, ReshowDelay = 100 };
         private PreviewPanel preview;
         private StatusPill statusPill;
 
@@ -1963,6 +2220,7 @@ namespace NativeVcrdbCrosshair
         private ToggleSwitch tgOutline, tgDot, tgIn, tgOut, tgTShape, tgPulse;
 
         private Panel galleryPanel;
+        private Point galleryScroll;
         private HotkeyBox hotkeyBox;
         private ComboBox monitorSelect;
         private Label notice, previewReadout, hotkeyMessage, colorMessage, shareMessage;
@@ -1970,8 +2228,8 @@ namespace NativeVcrdbCrosshair
         private bool hotkeyRegistered, closed, dirty;
         private TextBox shareOutBox, shareInBox;
 
-        private Font uiFont = new Font("Segoe UI", 9.75F);
-        private Font sliderFont = new Font("Segoe UI Semibold", 8.5F);
+        private readonly Font uiFont = Theme.BodyFont;
+        private Font sliderFont = new Font("Segoe UI Semibold", 12.5f, GraphicsUnit.Pixel);
 
         public MainForm() : this(Screen.FromPoint(Cursor.Position).WorkingArea.Size) { }
 
@@ -1982,9 +2240,11 @@ namespace NativeVcrdbCrosshair
             settings = config.Settings;
             Theme.ApplyAccent(config.Accent);
             Glass.Material = config.Material;
+            Anim.ReduceMotion = config.ReduceMotion;
+            Anim.Fps = config.AnimationFps;
 
             this.FormBorderStyle = FormBorderStyle.None;
-            compact = available.Width < FORM_W;
+            compact = available.Width < FORM_W + (available.Height < FORM_H ? SystemInformation.VerticalScrollBarWidth : 0);
             Size canvas = new Size(LayoutWidth, compact ? FORM_H + BODY_H : FORM_H);
             int scrollWidth = available.Height < canvas.Height ? SystemInformation.VerticalScrollBarWidth : 0;
             ClientSize = new Size(Math.Min(canvas.Width + scrollWidth, available.Width), Math.Min(canvas.Height, available.Height));
@@ -1992,11 +2252,12 @@ namespace NativeVcrdbCrosshair
             if (AutoScroll) AutoScrollMinSize = canvas;
             else
             {
-                using (var chrome = Draw.RoundRect(0, 0, FORM_W, FORM_H, 19)) Region = new Region(chrome);
+                using (var chrome = Draw.RoundRect(0, 0, canvas.Width, canvas.Height, 19)) Region = new Region(chrome);
             }
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = Theme.Bg;
-            this.Text = "Crosshair Studio";
+            this.Text = "Starlit Crosshair";
+            if (AutoScroll) Theme.DarkScrollbars(this);
             appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             if (appIcon != null) Icon = appIcon;
             using (Stream artwork = typeof(MainForm).Assembly.GetManifestResourceStream("Crosshair.Title.png"))
@@ -2063,7 +2324,7 @@ namespace NativeVcrdbCrosshair
 
         private void FadeIn()
         {
-            if (SystemInformation.IsMenuAnimationEnabled) fadeTimer.Start();
+            if (Anim.AnimateUi) fadeTimer.Start();
             else Opacity = 1;
         }
 
@@ -2099,10 +2360,10 @@ namespace NativeVcrdbCrosshair
                 }
                 foreach (var timer in new[] { saveTimer, fadeTimer, navAnimTimer, pageAnimTimer })
                     if (timer != null) timer.Dispose();
-                uiFont.Dispose();
                 sliderFont.Dispose();
                 if (appIcon != null) appIcon.Dispose();
                 if (titleLogo != null) titleLogo.Dispose();
+                hints.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -2116,7 +2377,7 @@ namespace NativeVcrdbCrosshair
             titleBar.Paint += delegate(object sender, PaintEventArgs e)
             {
                 var bounds = titleBar.ClientRectangle;
-                Color left = Glass.Material == GlassMaterial.Gloss ? Color.FromArgb(78, 35, 57) : Theme.BgPanelAlt;
+                Color left = Glass.Material == GlassMaterial.Gloss ? Anim.LerpColor(Theme.BgPanel, Theme.Accent, 0.065f) : Theme.BgPanel;
                 using (var titleFill = new LinearGradientBrush(bounds, left, Theme.BgPanel, 8f))
                 using (var seam = new Pen(Theme.Border))
                 {
@@ -2129,35 +2390,43 @@ namespace NativeVcrdbCrosshair
 
             // logo + başlık
             Panel logo = new Panel();
-            logo.Location = new Point(13, 10);
-            logo.Size = new Size(48, 48);
+            logo.Size = titleLogo != null ? titleLogo.Size : new Size(48, 48);
+            logo.Location = new Point(35 - logo.Width / 2, (TITLE_H - logo.Height) / 2);
             logo.BackColor = Color.Transparent;
             logo.Paint += new PaintEventHandler(LogoPaint);
             logo.MouseDown += new MouseEventHandler(TitleBar_MouseDown);
             titleBar.Controls.Add(logo);
 
             Label title = new Label();
-            title.Text = "Crosshair Studio";
+            title.Text = "Starlit Crosshair";
             title.BackColor = Color.Transparent;
             title.ForeColor = Theme.Text;
-            title.Font = new Font("Bahnschrift", 16F, FontStyle.Regular);
+            title.Font = new Font("Segoe UI Semibold", 21f, GraphicsUnit.Pixel);
             title.AutoSize = true;
-            title.Location = new Point(68, 8);
+            title.Location = new Point(62, 15);
             title.MouseDown += new MouseEventHandler(TitleBar_MouseDown);
             titleBar.Controls.Add(title);
             var edition = new Label
             {
-                Text = "VCRDB   /   WINDOWS", AutoSize = true, Location = new Point(70, 41),
+                Text = "v" + Application.ProductVersion, AutoSize = true, Location = new Point(title.Right + 6, 24),
                 ForeColor = Theme.TextDim, BackColor = Color.Transparent, Font = sliderFont
             };
             edition.MouseDown += TitleBar_MouseDown;
             titleBar.Controls.Add(edition);
 
+            shortcutReadout = new Label
+            {
+                ForeColor = Theme.TextDim, BackColor = Color.Transparent, Font = Theme.DataFont,
+                Bounds = new Rectangle(LayoutWidth - 445, 14, 194, 32), TextAlign = ContentAlignment.MiddleRight, AutoEllipsis = true
+            };
+            titleBar.Controls.Add(shortcutReadout);
+            shortcutReadout.MouseDown += TitleBar_MouseDown;
             statusPill = new StatusPill();
-            statusPill.Location = new Point(LayoutWidth - 235, (TITLE_H - 28) / 2);
+            statusPill.Location = new Point(LayoutWidth - 235, (TITLE_H - statusPill.Height) / 2);
             statusPill.Toggled += new EventHandler(OnStatusToggle);
             statusPill.AccessibleName = UiText.Get("Nişangâhı göster veya gizle");
             titleBar.Controls.Add(statusPill);
+            hints.SetToolTip(statusPill, statusPill.AccessibleName);
 
             ModernButton btnClose = MakeWinBtn("✕", UiText.Get("Çıkış"), LayoutWidth - 49);
             btnClose.Name = "WindowClose";
@@ -2168,15 +2437,15 @@ namespace NativeVcrdbCrosshair
             btnMin.Name = "WindowMinimize";
             btnMin.Click += new EventHandler(OnMinClick);
             titleBar.Controls.Add(btnMin);
+            hints.SetToolTip(btnMin, btnMin.AccessibleName);
+            hints.SetToolTip(btnClose, btnClose.AccessibleName);
         }
 
         private void LogoPaint(object sender, PaintEventArgs e)
         {
-            var tile = (Control)sender;
             if (titleLogo != null) e.Graphics.DrawImageUnscaled(titleLogo, Point.Empty);
-            else e.Graphics.DrawIcon(appIcon ?? SystemIcons.Application, tile.ClientRectangle);
+            else e.Graphics.DrawIcon(appIcon ?? SystemIcons.Application, ((Control)sender).ClientRectangle);
         }
-
 
         private ModernButton MakeWinBtn(string text, string name, int x)
         {
@@ -2202,6 +2471,14 @@ namespace NativeVcrdbCrosshair
             sidebar.Location = new Point(0, TITLE_H);
             sidebar.Size = new Size(SIDEBAR_W, BODY_H);
             sidebar.BackColor = Theme.BgPanel;
+            sidebar.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                using (var edge = new Pen(Theme.Border))
+                {
+                    e.Graphics.DrawLine(edge, SIDEBAR_W-1, 0, SIDEBAR_W-1, BODY_H);
+                    e.Graphics.DrawLine(edge, 19, 247, SIDEBAR_W-20, 247);
+                }
+            };
             this.Controls.Add(sidebar);
 
             slideIndicator = new Panel();
@@ -2220,7 +2497,7 @@ namespace NativeVcrdbCrosshair
                 UiText.Get("Ekran"), UiText.Get("Ayarlar"), UiText.Get("Yardım")
             };
             string[] glyphs = { "cross", "grid", "move", "monitor", "gear", "help" };
-            int[] ys = { 51, 94, 137, 180, 266, 309 };
+            int[] ys = { 53, 99, 145, 191, 295, 341 };
             for (int i = 0; i < 6; i++)
             {
                 NavItem ni = new NavItem(names[i], glyphs[i], i);
@@ -2231,18 +2508,19 @@ namespace NativeVcrdbCrosshair
                 navItems[i] = ni;
             }
 
-            AddSidebarHeader(sidebar, UiText.Get("UYGULAMA"), 240);
+            AddSidebarHeader(sidebar, UiText.Get("UYGULAMA"), 267);
 
             ModernButton hideBtn = new ModernButton();
             hideBtn.Text = UiText.Get("Tepsiye Gizle");
-            hideBtn.Location = new Point(16, compact ? 420 : BODY_H - 60);
+            hideBtn.Glyph = "tray";
+            hideBtn.Location = new Point(12, compact ? 446 : BODY_H - 64);
             if (compact)
             {
-                var jump = OptionButton(sidebar, UiText.Get("Vizöre Git"), 16, 370, SIDEBAR_W - 32);
+                var jump = OptionButton(sidebar, UiText.Get("Vizöre Git"), 16, 399, SIDEBAR_W - 32);
                 jump.Click += delegate { AutoScrollPosition = new Point(0, FORM_H - 18); };
             }
-            hideBtn.Size = new Size(SIDEBAR_W - 32, 44);
-            hideBtn.CornerRadius = 13;
+            hideBtn.Size = new Size(SIDEBAR_W - 24, 40);
+            hideBtn.CornerRadius = 9;
             hideBtn.Ghost = true;
             hideBtn.Click += new EventHandler(OnHidePlay);
             sidebar.Controls.Add(hideBtn);
@@ -2252,7 +2530,7 @@ namespace NativeVcrdbCrosshair
         {
             Label l = new Label();
             l.Text = text; l.ForeColor = Theme.TextDim;
-            l.Font = new Font("Segoe UI Semibold", 7.5F);
+            l.Font = Theme.SmallFont;
             l.AutoSize = true; l.Location = new Point(18, y);
             host.Controls.Add(l);
             return l;
@@ -2270,7 +2548,20 @@ namespace NativeVcrdbCrosshair
             bool active = Visible && WindowState != FormWindowState.Minimized;
             preview.SyncAnimation();
             overlay.SetEditorActivity(active, config.BackgroundPulse);
-            if (active) return;
+            if (active)
+            {
+                if (currentPage == 1 && galleryStale) RebuildGallery();
+                return;
+            }
+            savedDesigns = null;
+            if (galleryPanel != null && galleryPanel.Controls.Count > 0)
+            {
+                galleryScroll = galleryPanel.AutoScrollPosition;
+                galleryPanel.SuspendLayout();
+                try { ClearGallery(); }
+                finally { galleryPanel.ResumeLayout(true); }
+                galleryStale = true;
+            }
             if (fadeTimer != null && fadeTimer.Enabled) { fadeTimer.Stop(); Opacity = 1; }
             if (pageAnimTimer != null) { pageAnimTimer.Stop(); if (pages != null) pages[currentPage].Left = 0; }
             if (navAnimTimer != null) { navAnimTimer.Stop(); if (slideIndicator != null) slideIndicator.Top = navTargetY; }
@@ -2297,50 +2588,52 @@ namespace NativeVcrdbCrosshair
         {
             var pv = new Panel
             {
-                Location = compact ? new Point(SIDEBAR_W + 14, FORM_H) : new Point(FORM_W - PREVIEW_W, TITLE_H),
+                Location = compact ? new Point(SIDEBAR_W + (CONTENT_W-PREVIEW_W)/2, FORM_H) : new Point(FORM_W - PREVIEW_W, TITLE_H),
                 Size = new Size(PREVIEW_W, BODY_H), BackColor = Theme.BgPanel
             };
             pv.Paint += delegate(object sender, PaintEventArgs e)
             {
-                using (var edge = new Pen(Theme.Border)) e.Graphics.DrawLine(edge, 0, 0, 0, BODY_H);
-                using (var edge = new Pen(Theme.Border)) e.Graphics.DrawLine(edge, 24, 474, PREVIEW_W - 24, 474);
+                using (var edge = new Pen(Theme.Border))
+                {
+                    if (!compact) e.Graphics.DrawLine(edge, 0, 0, 0, BODY_H);
+                    e.Graphics.DrawLine(edge, 24, 511, PREVIEW_W - 24, 511);
+                }
             };
             Controls.Add(pv);
-
-            AddSidebarHeader(pv, UiText.Get("CANLI ÖNİZLEME"), 23);
-            var heading = new Label
-            {
-                Text = UiText.Get("Optik vizör"), Font = new Font("Bahnschrift", 26f),
-                AutoSize = true, ForeColor = Theme.Text, Location = new Point(22, 41)
-            };
-            pv.Controls.Add(heading);
-            preview = new PreviewPanel(settings) { Location = new Point(23, 104), Size = new Size(PREVIEW_W - 46, 326) };
+            MakeHeader(pv, UiText.Get("Canlı önizleme"), 19, 19);
+            preview = new PreviewPanel(settings) { Location = new Point(23, 80), Size = new Size(PREVIEW_W - 46, 388), BackColor = Theme.BgPanel };
+            preview.SetBackgroundMode(NightScene.Mode);
             pv.Controls.Add(preview);
             previewReadout = new Label
             {
-                Font = new Font("Consolas", 10F), ForeColor = Optics.WarmInk,
-                Location = new Point(24, 440), AutoSize = true
+                Font = Theme.DataFont, ForeColor = Theme.TextDim,
+                Location = new Point(23, 471), Size = new Size(PREVIEW_W - 46, 38), TextAlign = ContentAlignment.MiddleCenter
             };
             pv.Controls.Add(previewReadout);
             UpdateReadout();
 
-            AddSidebarHeader(pv, UiText.Get("YAKINLAŞTIRMA"), 490);
-            var backgroundHeading = AddSidebarHeader(pv, UiText.Get("ZEMİN"), 558);
-            AddPreviewChoices(pv, new[] { "1×", "2×", "3×" }, 513, 1,
-                delegate(int i) { preview.Zoom = i + 1; preview.Invalidate(); });
+            if (compact)
+            {
+                var back = new ModernButton { Text = UiText.Get("Editöre dön"), Ghost = true,
+                    Bounds = new Rectangle(16, FORM_H + 24, 140, 40) };
+                Controls.Add(back);
+                back.Click += delegate { AutoScrollPosition = Point.Empty; };
+            }
+            AddSidebarHeader(pv, UiText.Get("YAKINLAŞTIRMA"), 535);
+            var backgroundHeading = AddSidebarHeader(pv, UiText.Get("ZEMİN"), 584);
+            AddPreviewChoices(pv, new[] { "1×", "2×", "3×" }, 524, 1,
+                delegate(int i) { preview.Zoom = i + 1; preview.Invalidate(); }, 128);
 
-            // Starts right of the 1px edge line painted at x = 0 so the divider stays unbroken.
-            var backdropControls = new Panel { Bounds = new Rectangle(1, 581, PREVIEW_W - 1, 36), BackColor = Theme.BgPanel };
+            var backdropControls = new Panel { Bounds = new Rectangle(128, 573, PREVIEW_W - 130, 36), BackColor = Theme.BgPanel };
             var testControls = new Panel { Bounds = backdropControls.Bounds, BackColor = Theme.BgPanel, Visible = false };
             pv.Controls.Add(backdropControls);
             pv.Controls.Add(testControls);
-            int normalScene = 0, testScene = VisibilityScenes.Sky;
-            AddPreviewChoices(backdropControls, new[] { UiText.Get("Optik"), UiText.Get("Dama"), UiText.Get("Açık") }, 0, 0,
-                delegate(int i) { normalScene = i; preview.SetBackgroundMode(i); }, 23);
+            int normalScene = NightScene.Mode, testScene = VisibilityScenes.Sky;
+            AddPreviewChoices(backdropControls, new[] { UiText.Get("Gece"), UiText.Get("Optik"), UiText.Get("Dama"), UiText.Get("Açık") }, 0, 0,
+                delegate(int i) { normalScene = i == 0 ? NightScene.Mode : i-1; preview.SetBackgroundMode(normalScene); }, 0);
             AddPreviewChoices(testControls, new[] { UiText.Get("Gökyüzü"), UiText.Get("Loş"), UiText.Get("Hareket") }, 0, 0,
-                delegate(int i) { testScene = VisibilityScenes.Sky + i; preview.SetBackgroundMode(testScene); }, 23);
-
-            var visibility = OptionButton(pv, UiText.Get("Görünürlük Testi"), PREVIEW_W - 169, 51, 146);
+                delegate(int i) { testScene = VisibilityScenes.Sky + i; preview.SetBackgroundMode(testScene); }, 0);
+            var visibility = OptionButton(pv, UiText.Get("Görünürlük Testi"), PREVIEW_W - 177, 21, 154, "contrast");
             visibility.Name = "VisibilityTest";
             visibility.Click += delegate
             {
@@ -2354,22 +2647,27 @@ namespace NativeVcrdbCrosshair
             notice = new Label
             {
                 Text = "", Font = sliderFont, ForeColor = Theme.TextDim,
-                Location = new Point(24, 627), Size = new Size(PREVIEW_W - 48, 36)
+                Location = new Point(24, 615), Size = new Size(PREVIEW_W - 48, 40)
             };
             pv.Controls.Add(notice);
         }
 
-        private void AddPreviewChoices(Panel host, string[] names, int y, int selected, Action<int> apply, int left = 24)
+        private void AddPreviewChoices(Panel host, string[] names, int y, int selected, Action<int> apply, int left)
         {
             var buttons = new ModernButton[names.Length];
-            int width = (PREVIEW_W - 62) / buttons.Length;
+            int span = PREVIEW_W - 128 - 23;
+            host.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                Glass.SegmentTrack(e.Graphics, new Rectangle(left, y, span, 36));
+            };
             for (int i = 0; i < buttons.Length; i++)
             {
                 int index = i;
                 var button = new ModernButton
                 {
-                    Text = names[i], Ghost = true, Selected = i == selected, CornerRadius = 10,
-                    Location = new Point(left + (width + 8) * i, y), Size = new Size(width, 36)
+                    Text = names[i], Ghost = true, Selected = i == selected, CornerRadius = 7, Segment = true,
+                    Location = new Point(left + 3 + (span-4)*i/buttons.Length, y+3),
+                    Size = new Size((span-4)*(i+1)/buttons.Length - (span-4)*i/buttons.Length - 2, 30)
                 };
                 buttons[i] = button;
                 button.Click += delegate
@@ -2385,7 +2683,17 @@ namespace NativeVcrdbCrosshair
         private void UpdateReadout()
         {
             if (previewReadout == null) return;
-            previewReadout.Text = String.Format("#{0:X6}   |   {1}%   |   {2:+0;-0;0}, {3:+0;-0;0} px",
+            bool empty = !settings.DotShow && !settings.HasVisibleArms;
+            if (settings.Opacity == 0 || empty)
+            {
+                previewReadout.ForeColor = Glass.Warning;
+                previewReadout.Text = settings.Opacity == 0
+                    ? UiText.Get("Görünmüyor · Opaklığı artır.")
+                    : UiText.Get("Görünmüyor · Bir çizgi veya merkez aç.");
+                return;
+            }
+            previewReadout.ForeColor = Optics.WarmInk;
+            previewReadout.Text = String.Format("#{0:X6}    /    {1}%    /    X {2:+0;-0;0}   Y {3:+0;-0;0} px",
                 settings.Color.ToArgb() & 0xFFFFFF, settings.Scale, settings.OffsetX, settings.OffsetY);
         }
 
@@ -2416,12 +2724,32 @@ namespace NativeVcrdbCrosshair
             }
         }
 
-        private Panel NewPage() { Panel p = new Panel(); p.BackColor = Theme.Bg; return p; }
+        private Panel NewPage() { return new Panel { BackColor = Theme.Bg }; }
+
+        private static void Dividers(Panel host, params int[] rows)
+        {
+            host.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                using (var edge = new Pen(Theme.Border))
+                    foreach (int y in rows) e.Graphics.DrawLine(edge, 28, y, CONTENT_W - 28, y);
+            };
+        }
+
+        private Label Description(Panel host, string text, int y, int height)
+        {
+            var label = new Label
+            {
+                Text = text, UseMnemonic = false, Font = uiFont, ForeColor = Theme.TextDim,
+                Bounds = new Rectangle(28, y, CONTENT_W-56, height)
+            };
+            host.Controls.Add(label);
+            return label;
+        }
 
         private Label MakeHeader(Panel host, string text, int x, int y)
         {
             Label l = new Label();
-            l.Text = text; l.ForeColor = Theme.Text; l.Font = new Font("Segoe UI Semibold", 20F);
+            l.Text = text; l.ForeColor = Theme.Text; l.Font = Theme.HeadingFont;
             l.AutoSize = true; l.Location = new Point(x, y);
             host.Controls.Add(l);
             return l;
@@ -2431,7 +2759,7 @@ namespace NativeVcrdbCrosshair
         {
             Label l = new Label();
             l.Text = text; l.ForeColor = Theme.AccentInk;
-            l.Tag = "accent-text"; l.Font = new Font("Segoe UI Semibold", 8.5F);
+            l.Tag = "accent-text"; l.Font = sliderFont;
             l.AutoSize = true; l.Location = new Point(x, y);
             host.Controls.Add(l);
             return l;
@@ -2452,17 +2780,20 @@ namespace NativeVcrdbCrosshair
             ModernSlider sl = new ModernSlider();
             sl.AccessibleName = label;
             sl.Location = new Point(x + 132, y);
-            sl.Width = CONTENT_W - x - 156; sl.Height = 28;
+            sl.Width = CONTENT_W - x - 160; sl.Height = 30;
             sl.Minimum = min; sl.Maximum = max; sl.Suffix = suffix;
-            sl.Font = sliderFont;
+            sl.Font = Theme.DataFont;
+            hints.SetToolTip(sl, UiText.Get("Değere tıkla veya Enter ile sayı gir.") + "  " + min + " – " + max + suffix);
             host.Controls.Add(sl);
             return sl;
         }
 
         private ToggleSwitch AddToggle(Panel host, string label, int x, int y)
         {
-            MakeRowLabel(host, label, x, y);
+            var caption = MakeRowLabel(host, label, x, y);
             ToggleSwitch t = new ToggleSwitch();
+            caption.Cursor = Cursors.Hand;
+            caption.Click += delegate { if (t.Enabled) { t.Focus(); t.Checked = !t.Checked; } };
             t.AccessibleName = label;
             t.Location = new Point(x + 132, y);
             host.Controls.Add(t);
@@ -2474,17 +2805,14 @@ namespace NativeVcrdbCrosshair
         {
             Panel page = NewPage();
             int px = 28;
-            MakeSection(page, UiText.Get("NİŞANGÂH STÜDYOSU"), px, 25);
-            Label title = MakeHeader(page, UiText.Get("Tasarım masası"), px - 2, 42);
-            title.Font = new Font("Bahnschrift", 26f);
-            MakeRowLabel(page, UiText.Get("Rengi, boyutu ve nişangâhın parçalarını ayarla."), px, 88);
 
+            MakeHeader(page, UiText.Get("Nişangâh editörü"), px - 4, 19);
             TabStrip tabs = new TabStrip(new[]
             {
                 UiText.Get("Genel"), UiText.Get("Merkez"), UiText.Get("İç çizgiler"),
                 UiText.Get("Dış çizgiler"), UiText.Get("Şekil")
             });
-            tabs.Location = new Point(px, 128);
+            tabs.Location = new Point(px, 80);
             tabs.Size = new Size(CONTENT_W - px * 2, 42);
             page.Controls.Add(tabs);
 
@@ -2492,8 +2820,8 @@ namespace NativeVcrdbCrosshair
             for (int i = 0; i < sub.Length; i++)
             {
                 sub[i] = new Panel();
-                sub[i].Location = new Point(0, 190);
-                sub[i].Size = new Size(CONTENT_W, 375);
+                sub[i].Location = new Point(0, 148);
+                sub[i].Size = new Size(CONTENT_W, 424);
                 sub[i].BackColor = Theme.Bg;
                 sub[i].Visible = (i == 0);
                 page.Controls.Add(sub[i]);
@@ -2505,72 +2833,67 @@ namespace NativeVcrdbCrosshair
 
             // --- GENEL ---
             Panel g0 = sub[0];
-            g0.Paint += delegate(object sender, PaintEventArgs e)
-            {
-                using (var outline = Draw.RoundRect(17, 0, CONTENT_W - 34, 364, 16))
-                using (var rim = new Pen(Color.FromArgb(57, 41, 57))) e.Graphics.DrawPath(rim, outline);
-                using (var divider = new Pen(Theme.Border))
-                {
-                    e.Graphics.DrawLine(divider, 28, 120, CONTENT_W - 28, 120);
-                    e.Graphics.DrawLine(divider, 28, 341, CONTENT_W - 28, 341);
-                }
-            };
-            MakeRowLabel(g0, UiText.Get("Renk"), px, 12);
+            Dividers(g0, 213, 355);
+            MakeRowLabel(g0, UiText.Get("Renk"), px, 2).ForeColor = Theme.Text;
+            MakeRowLabel(g0, "HEX", px + 319, 2).Font = sliderFont;
             spectrum = new ColorSpectrumControl();
-            spectrum.Location = new Point(px + 132, 10); spectrum.Size = new Size(300, 26);
+            spectrum.Location = new Point(px, 43); spectrum.Size = new Size(CONTENT_W-2*px, 62);
+            hints.SetToolTip(spectrum, UiText.Get("Ok tuşlarıyla seç. Shift ile 10 adım ilerle."));
             spectrum.ColorChanged += new EventHandler(OnSpectrumChanged);
             g0.Controls.Add(spectrum);
 
             colorPreviewBar = new Panel();
-            colorPreviewBar.Location = new Point(px + 132, 40); colorPreviewBar.Size = new Size(300, 5);
+            colorPreviewBar.Location = new Point(CONTENT_W-px-124, 4); colorPreviewBar.Size = new Size(23, 23);
+            using (var edge = Draw.RoundRect(0, 0, 23, 23, 6)) colorPreviewBar.Region = new Region(edge);
             colorPreviewBar.BackColor = settings.Color;
             g0.Controls.Add(colorPreviewBar);
 
-            Color[] sw = { Color.White, Color.Black, Color.Red, Color.Lime, Color.Cyan, Color.DeepSkyBlue, Color.Yellow, Color.Magenta, Color.FromArgb(255,132,24), Color.HotPink };
+            Color[] sw = { Color.White, Color.Black, Color.Red, Color.FromArgb(255,132,24),
+                Color.Yellow, Color.Lime, Color.Cyan, Color.DeepSkyBlue, Color.FromArgb(130,105,255), Color.Magenta,
+                Color.HotPink, Color.FromArgb(255,229,220) };
             for (int i = 0; i < sw.Length; i++)
             {
                 var s = new ColorSwatch(sw[i]);
-                s.Location = new Point(px + 132 + i * 28, 56); s.Size = new Size(22, 22);
+                s.Location = new Point(px + i * 42, 117); s.Size = new Size(28, 28);
 
                 Color cc = sw[i];
                 s.Click += delegate (object o, EventArgs e) { SetColor(cc); };
+                hints.SetToolTip(s, s.AccessibleName);
                 g0.Controls.Add(s);
             }
 
-            MakeRowLabel(g0, UiText.Get("Renk kodu"), px, 92);
-            hexBox = new TextBox();
-            hexBox.Location = new Point(px + 132, 90); hexBox.Width = 100;
-            hexBox.BackColor = Theme.BgPanelAlt; hexBox.ForeColor = Theme.Text;
-            hexBox.BorderStyle = BorderStyle.FixedSingle; hexBox.Font = uiFont;
+            hexBox = new StudioTextBox { TextAlign = HorizontalAlignment.Center, Font = Theme.DataFont };
             hexBox.AccessibleName = UiText.Get("Onaltılık renk kodu");
             hexBox.MaxLength = 7;
+            hints.SetToolTip(hexBox, UiText.Get("Renk kodunu yazıp Enter’a bas."));
             hexBox.KeyDown += new KeyEventHandler(OnHexKey);
-            g0.Controls.Add(hexBox);
+            new FieldFrame(g0, hexBox, new Rectangle(CONTENT_W - px - 91, 0, 91, 32));
             colorMessage = new Label
             {
                 Font = sliderFont, ForeColor = Glass.Warning, AutoSize = true,
-                Location = new Point(px + 242, 92)
+                Location = new Point(px + 140, 6)
             };
             g0.Controls.Add(colorMessage);
 
-            slOpacity = AddSlider(g0, UiText.Get("Opaklık"), px, 130, 0, 255, "");
+            slOpacity = AddSlider(g0, UiText.Get("Opaklık"), px, 165, 0, 255, "");
             slOpacity.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.Opacity = slOpacity.Value; Pushed(); } };
 
-            tgOutline = AddToggle(g0, UiText.Get("Dış Hat"), px, 174);
-            tgOutline.CheckedChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OutlineShow = tgOutline.Checked; Pushed(); } };
+            tgOutline = AddToggle(g0, UiText.Get("Dış Hat"), px, 230);
+            tgOutline.CheckedChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OutlineShow = tgOutline.Checked; slOutThick.Enabled = tgOutline.Checked; Pushed(); } };
 
-            slOutThick = AddSlider(g0, UiText.Get("Hat Kalınlığı"), px, 214, 1, 6, "");
+            slOutThick = AddSlider(g0, UiText.Get("Hat Kalınlığı"), px, 271, 1, 6, "px");
             slOutThick.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OutlineThick = slOutThick.Value; Pushed(); } };
 
-            slScale = AddSlider(g0, UiText.Get("Global Boyut"), px, 254, 50, 300, "%");
+            slScale = AddSlider(g0, UiText.Get("Global Boyut"), px, 312, 50, 300, "%");
             slScale.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.Scale = slScale.Value; if (positionScaleSlider != null) positionScaleSlider.SetValueSilent(slScale.Value); Pushed(); } };
 
-            tgTShape = AddToggle(g0, UiText.Get("T-Şekli"), px, 296);
+            tgTShape = AddToggle(g0, UiText.Get("T-Şekli"), px, 379);
             tgTShape.CheckedChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.TShape = tgTShape.Checked; Pushed(); } };
 
-            tgPulse = AddToggle(g0, UiText.Get("Nabız efekti"), px + 230, 296);
+            tgPulse = AddToggle(g0, UiText.Get("Nabız efekti"), px + 262, 379);
             tgPulse.CheckedChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.Pulse = tgPulse.Checked; Pushed(); } };
-            var quickSave = OptionButton(page, UiText.Get("＋  Profil Olarak Kaydet"), px, 581, 192);
+            var quickSave = OptionButton(page, UiText.Get("Profil Olarak Kaydet"), px + 235, 594, 255, "plus");
+            quickSave.Height = 44;
             quickSave.Ghost = false;
             quickSave.Click += OnSaveProfile;
             quickSave.BringToFront();
@@ -2579,6 +2902,8 @@ namespace NativeVcrdbCrosshair
             // --- MERKEZ ---
             Panel g1 = sub[1];
             MakeSection(g1, UiText.Get("MERKEZ NOKTA"), px, 10);
+            Dividers(g1, 153);
+            AddComponentGuide(g1, 1, UiText.Get("Merkez işareti"), UiText.Get("Şekil sekmesinden kare, halka veya elmas seç. Bir şekil seçtiğinde merkez işareti açılır."), 193);
             tgDot = AddToggle(g1, UiText.Get("Göster"), px, 40);
             tgDot.CheckedChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.DotShow = tgDot.Checked; Pushed(); } };
             slDotThick = AddSlider(g1, UiText.Get("Boyut"), px, 84, 1, 24, "px");
@@ -2587,29 +2912,57 @@ namespace NativeVcrdbCrosshair
             // --- İÇ ---
             Panel g2 = sub[2];
             MakeSection(g2, UiText.Get("İÇ ÇİZGİLER"), px, 10);
+            Dividers(g2, 243);
+            AddComponentGuide(g2, 2, UiText.Get("İç çizgiler"), UiText.Get("Boşluk ayarı, çizgilerin merkezden ne kadar uzakta başlayacağını belirler."), 274);
             tgIn = AddToggle(g2, UiText.Get("Göster"), px, 40);
             tgIn.CheckedChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.InShow = tgIn.Checked; Pushed(); } };
-            slInLen = AddSlider(g2, UiText.Get("Uzunluk"), px, 84, 0, 30, "");
+            slInLen = AddSlider(g2, UiText.Get("Uzunluk"), px, 90, 0, 30, "px");
             slInLen.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.InLen = slInLen.Value; Pushed(); } };
-            slInThick = AddSlider(g2, UiText.Get("Kalınlık"), px, 124, 1, 12, "");
+            slInThick = AddSlider(g2, UiText.Get("Kalınlık"), px, 138, 1, 12, "px");
             slInThick.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.InThick = slInThick.Value; Pushed(); } };
-            slInOff = AddSlider(g2, UiText.Get("Boşluk"), px, 164, 0, 30, "");
+            slInOff = AddSlider(g2, UiText.Get("Boşluk"), px, 186, 0, 30, "px");
             slInOff.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.InOff = slInOff.Value; Pushed(); } };
 
             // --- DIŞ ---
             Panel g3 = sub[3];
             MakeSection(g3, UiText.Get("DIŞ ÇİZGİLER"), px, 10);
+            Dividers(g3, 243);
+            AddComponentGuide(g3, 3, UiText.Get("Dış çizgiler"), UiText.Get("Dış çizgileri ikinci bir katman olarak kullan. Boşluğu artırarak iç çizgilerden ayırabilirsin."), 274);
             tgOut = AddToggle(g3, UiText.Get("Göster"), px, 40);
             tgOut.CheckedChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OutShow = tgOut.Checked; Pushed(); } };
-            slOutLen = AddSlider(g3, UiText.Get("Uzunluk"), px, 84, 0, 30, "");
+            slOutLen = AddSlider(g3, UiText.Get("Uzunluk"), px, 90, 0, 30, "px");
             slOutLen.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OutLen = slOutLen.Value; Pushed(); } };
-            slOutThick2 = AddSlider(g3, UiText.Get("Kalınlık"), px, 124, 1, 12, "");
+            slOutThick2 = AddSlider(g3, UiText.Get("Kalınlık"), px, 138, 1, 12, "px");
             slOutThick2.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OutThick = slOutThick2.Value; Pushed(); } };
-            slOutOff = AddSlider(g3, UiText.Get("Boşluk"), px, 164, 0, 60, "");
+            slOutOff = AddSlider(g3, UiText.Get("Boşluk"), px, 186, 0, 60, "px");
             slOutOff.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OutOff = slOutOff.Value; Pushed(); } };
 
             BuildShapeEditor(sub[4], px);
             return page;
+        }
+
+        private void AddComponentGuide(Panel host, int part, string title, string hint, int top)
+        {
+            var example = new Panel { Bounds = new Rectangle(28, top, 126, 126), AccessibleName = title };
+            example.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                Glass.Card(e.Graphics, example.ClientRectangle, 12, Theme.BgPanel, false);
+                var component = new VcrdbSettings { OutlineShow = false, DotThick = 6,
+                    InLen = 9, InOff = 6, InThick = 3, OutLen = 6, OutThick = 2, OutOff = 18 };
+                for (int i = 1; i <= 3; i++)
+                {
+                    component.Color = part == i ? Theme.Accent : Theme.Track;
+                    component.DotShow = i == 1;
+                    component.InShow = i == 2;
+                    component.OutShow = i == 3;
+                    CrosshairRenderer.Render(e.Graphics, 63, 63, component, 2f);
+                }
+            };
+            host.Controls.Add(example);
+            MakeRowLabel(host, title, 173, top + 6).Font = Theme.NavFont;
+            var text = Description(host, hint, top + 41, 83);
+            text.Left = 173;
+            text.Width = CONTENT_W - text.Left - 28;
         }
 
         private void BuildShapeEditor(Panel host, int x)
@@ -2650,6 +3003,7 @@ namespace NativeVcrdbCrosshair
                 {
                     settings.OutlineShow = true;
                     tgOutline.SetCheckedSilent(true);
+                    slOutThick.Enabled = true;
                 }
                 Pushed();
             };
@@ -2683,8 +3037,7 @@ namespace NativeVcrdbCrosshair
 
         private void OnSpectrumChanged(object s, EventArgs e)
         {
-            if (isUpdatingUI) return;
-            SetColor(spectrum.SelectedColor);
+            if (!isUpdatingUI && settings.Color.ToArgb() != spectrum.SelectedColor.ToArgb()) SetColor(spectrum.SelectedColor);
         }
 
         private void OnHexKey(object s, KeyEventArgs e)
@@ -2710,6 +3063,7 @@ namespace NativeVcrdbCrosshair
             settings.Color = c;
             colorMessage.Text = "";
             isUpdatingUI = true;
+            spectrum.SyncColor(c);
             if (colorPreviewBar != null) colorPreviewBar.BackColor = c;
             if (hexBox != null) hexBox.Text = "#" + (c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2"));
             isUpdatingUI = false;
@@ -2720,26 +3074,27 @@ namespace NativeVcrdbCrosshair
         private Panel BuildPresetsPage()
         {
             Panel page = NewPage();
-            MakeHeader(page, UiText.Get("Profil galerisi"), 28, 16);
-            OptionButton(page, UiText.Get("＋  Profili Kaydet"), CONTENT_W - 171, 17, 146).Click += OnSaveProfile;
-            Label sub = new Label();
-            sub.Text = UiText.Get("Tıklayarak uygula, sağ tıklayarak profil işlemlerini aç.");
-            sub.ForeColor = Theme.TextDim; sub.Font = uiFont; sub.AutoSize = true; sub.Location = new Point(28, 59);
-            page.Controls.Add(sub);
-
+            MakeHeader(page, UiText.Get("Profil galerisi"), 24, 19);
+            var save = OptionButton(page, UiText.Get("Profili Kaydet"), CONTENT_W - 182, 20, 154, "plus");
+            save.Ghost = false;
+            save.Click += OnSaveProfile;
             galleryPanel = new Panel();
-            OptionButton(page, UiText.Get("Oyuna Özel"), 28, 89, 142).Click += EditGameRules;
-            OptionButton(page, UiText.Get("Paket İçe Aktar"), 178, 89, 140).Click += ImportProfilePack;
-            OptionButton(page, UiText.Get("Paketi Dışa Aktar"), 326, 89, 163).Click += ExportProfilePack;
-
             AddLibraryTools(page);
-            galleryPanel.Location = new Point(28, 223);
-            galleryPanel.Size = new Size(CONTENT_W - 45, BODY_H - 232);
+            Dividers(page, 177);
+            Description(page, UiText.Get("Uygulamak için seç. Kayıtlı profillerin menüsünü sağ tıkla aç."), 194, 30).Font = sliderFont;
+            galleryPanel.Location = new Point(28, 229);
+            galleryPanel.Size = new Size(CONTENT_W - 45, BODY_H - 242);
             galleryPanel.BackColor = Theme.Bg;
             galleryPanel.AutoScroll = true;
             Theme.DarkScrollbars(galleryPanel);
             page.Controls.Add(galleryPanel);
             return page;
+        }
+
+        private void ClearGallery()
+        {
+            while (galleryPanel.Controls.Count > 0)
+                galleryPanel.Controls[galleryPanel.Controls.Count - 1].Dispose();
         }
 
         private void RebuildGallery()
@@ -2748,14 +3103,14 @@ namespace NativeVcrdbCrosshair
             galleryStale = false;
             string query = profileSearch == null ? "" : profileSearch.Text;
             bool favoritesOnly = favoritesFilter != null && favoritesFilter.Selected;
-            const int cardWidth = 111, cardHeight = 110, gap = 9;
-            int columns = Math.Max(1, (galleryPanel.Width - SystemInformation.VerticalScrollBarWidth + gap) / (cardWidth + gap));
+            const int columns = 4, cardHeight = 112, gap = 10;
+            int cardWidth = (galleryPanel.Width - SystemInformation.VerticalScrollBarWidth - (columns-1)*gap) / columns;
             int y = 0, column = 0, shown = 0;
             galleryPanel.SuspendLayout();
             try
             {
                 galleryPanel.AutoScrollPosition = Point.Empty;
-                while (galleryPanel.Controls.Count > 0) galleryPanel.Controls[0].Dispose();
+                ClearGallery();
 
                 Action<string> startGroup = label =>
                 {
@@ -2771,7 +3126,7 @@ namespace NativeVcrdbCrosshair
                         Size = new Size(cardWidth, cardHeight)
                     };
                     card.Activated += delegate { ApplySettingsObject(design); };
-                    SetupProfileCard(card, savedName, design);
+                    SetupProfileCard(card, savedName);
                     galleryPanel.Controls.Add(card);
                     shown++;
                     if (++column == columns) { column = 0; y += cardHeight + gap; }
@@ -2791,7 +3146,7 @@ namespace NativeVcrdbCrosshair
                     bool builtIn = false;
                     for (int i = 0; i < PresetNames.Length; i++)
                     {
-                        string name = PresetNames[i];
+                        string name = UiText.Get(PresetNames[i]);
                         if (name.IndexOf(query.Trim(), StringComparison.CurrentCultureIgnoreCase) < 0) continue;
                         if (!builtIn) { startGroup(UiText.Get("YERLEŞİK TASARIMLAR")); builtIn = true; }
                         add(name, BuildPreset(i), null);
@@ -2802,6 +3157,11 @@ namespace NativeVcrdbCrosshair
                     MakeRowLabel(galleryPanel, favoritesOnly ? UiText.Get("Eşleşen favori profil yok.") : UiText.Get("Eşleşen profil bulunamadı."), 2, 4);
             }
             finally { galleryPanel.ResumeLayout(true); }
+            if (!galleryScroll.IsEmpty)
+            {
+                galleryPanel.AutoScrollPosition = new Point(-galleryScroll.X, -galleryScroll.Y);
+                galleryScroll = Point.Empty;
+            }
         }
 
         private void OnSaveProfile(object s, EventArgs e)
@@ -2827,7 +3187,7 @@ namespace NativeVcrdbCrosshair
             savedDesigns = null;
             galleryStale = true;
             RegisterFavoriteKeys();
-            if (currentPage == 1) RebuildGallery();
+            if (currentPage == 1 && Visible && WindowState != FormWindowState.Minimized) RebuildGallery();
             RebuildTrayMenu();
             RefreshGameRules();
         }
@@ -2934,25 +3294,27 @@ namespace NativeVcrdbCrosshair
         {
             Panel page = NewPage();
             int px = 28;
-            MakeHeader(page, UiText.Get("Pozisyon ve Boyut"), px, 16);
-            MakeSection(page, UiText.Get("MERKEZDEN KAYDIRMA"), px, 70);
+            MakeHeader(page, UiText.Get("Pozisyon ve Boyut"), px - 4, 19);
+            Dividers(page, 219, 411);
+            MakeSection(page, UiText.Get("MERKEZDEN KAYDIRMA"), px, 88);
 
-            slOffX = AddSlider(page, UiText.Get("Yatay (X)"), px, 101, -300, 300, "px");
+            slOffX = AddSlider(page, UiText.Get("Yatay (X)"), px, 120, -300, 300, "px");
             slOffX.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OffsetX = slOffX.Value; Pushed(); } };
-            slOffY = AddSlider(page, UiText.Get("Dikey (Y)"), px, 143, -300, 300, "px");
+            slOffY = AddSlider(page, UiText.Get("Dikey (Y)"), px, 167, -300, 300, "px");
             slOffY.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.OffsetY = slOffY.Value; Pushed(); } };
 
-            MakeSection(page, UiText.Get("BOYUT"), px, 194);
-            ModernSlider scale2 = AddSlider(page, UiText.Get("Global Boyut"), px, 222, 50, 300, "%");
+            MakeSection(page, UiText.Get("BOYUT"), px, 245);
+            ModernSlider scale2 = AddSlider(page, UiText.Get("Global Boyut"), px, 277, 50, 300, "%");
             scale2.ValueChanged += delegate (object s, EventArgs e) { if (!isUpdatingUI) { settings.Scale = scale2.Value; if (slScale != null) slScale.SetValueSilent(scale2.Value); Pushed(); } };
             // slScale değişince bu da güncellensin
             this.positionScaleSlider = scale2;
 
             ModernButton reset = new ModernButton();
             reset.Text = UiText.Get("Ortala / Sıfırla");
+            reset.Glyph = "undo";
             reset.Ghost = true;
-            reset.Location = new Point(px, 276);
-            reset.Size = new Size(180, 38);
+            reset.Location = new Point(CONTENT_W - px - 151, 20);
+            reset.Size = new Size(151, 36);
             reset.Click += delegate (object s, EventArgs e)
             {
                 settings.OffsetX = 0; settings.OffsetY = 0; settings.Scale = 100;
@@ -2960,17 +3322,13 @@ namespace NativeVcrdbCrosshair
             };
             page.Controls.Add(reset);
 
-            Label note = new Label();
-            note.Text = UiText.Get("Çoğu oyunda nişan noktası ekranın tam merkezindedir. Eğer crosshair\nbiraz kayık duruyorsa buradan ince ayar yapabilirsin.");
-            note.ForeColor = Theme.TextDim; note.Font = uiFont; note.AutoSize = false;
-            note.Size = new Size(CONTENT_W - px - 20, 50); note.Location = new Point(px, 330);
-            page.Controls.Add(note);
-
-            MakeSection(page, UiText.Get("EKRANA ÖZEL DÜZELTME"), px, 390);
-            screenOffsetLabel = MakeRowLabel(page, "", px, 424);
+            Description(page, UiText.Get("Nişangâhı ekran merkezine göre kaydır. Yön tuşlarıyla tek piksel hassasiyetinde ayar yapabilirsin."), 335, 64);
+            MakeSection(page, UiText.Get("EKRANA ÖZEL DÜZELTME"), px, 439);
+            screenOffsetLabel = MakeRowLabel(page, "", px, 470);
+            screenOffsetLabel.Font = Theme.DataFont;
             UpdateScreenOffsetLabel();
-            OptionButton(page, UiText.Get("Piksel Kalibrasyonu"), px, 460, 176).Click += OpenCalibration;
-            MakeRowLabel(page, UiText.Get("Hedef ekranı Ekran sayfasından değiştir."), px, 507);
+            Description(page, UiText.Get("Hedef ekranı Ekran sayfasından değiştir."), 513, 40);
+            OptionButton(page, UiText.Get("Piksel Kalibrasyonu"), px, 565, 198, "cross").Click += OpenCalibration;
             return page;
         }
         private ModernSlider positionScaleSlider;
@@ -2980,16 +3338,13 @@ namespace NativeVcrdbCrosshair
         {
             Panel page = NewPage();
             int px = 28;
-            MakeHeader(page, UiText.Get("Ekran ve katman"), px, 16);
-            MakeSection(page, UiText.Get("HEDEF EKRAN"), px, 76);
+            MakeHeader(page, UiText.Get("Ekran ve katman"), px-4, 19);
+            MakeSection(page, UiText.Get("HEDEF EKRAN"), px, 87);
 
-            monitorSelect = new ComboBox
+            monitorSelect = new StudioPicker
             {
-                Location = new Point(px, 103), Size = new Size(320, 30),
-                DropDownStyle = ComboBoxStyle.DropDownList, Font = uiFont,
-                BackColor = Theme.BgPanelAlt, ForeColor = Theme.Text, AccessibleName = UiText.Get("Hedef ekran")
+                Location = new Point(px, 113), Width = 490, AccessibleName = UiText.Get("Hedef ekran")
             };
-            Theme.DarkPicker(monitorSelect);
             monitorSelect.SelectionChangeCommitted += delegate
             {
                 MonitorChoice selected = monitorSelect.SelectedItem as MonitorChoice;
@@ -3002,16 +3357,53 @@ namespace NativeVcrdbCrosshair
             page.Controls.Add(monitorSelect);
             LoadMonitors();
 
-            MakeSection(page, UiText.Get("OYUN PENCERESİ"), px, 182);
+            MakeSection(page, UiText.Get("OYUN PENCERESİ"), px, 165);
             Label info = new Label
             {
                 Text = UiText.Get("Kenarlıksız veya pencereli oyun modunu kullan.\n\n"
                     + "Özel tam ekran modunda nişangâh görünmeyebilir.\n\n"
                     + "Seçili monitör ayrılırsa katman birincil ekrana geçer."),
-                ForeColor = Theme.TextDim, Font = uiFont, Location = new Point(px, 211),
-                Size = new Size(CONTENT_W - 55, 185)
+                ForeColor = Theme.TextDim, Font = uiFont, Location = new Point(px, 197),
+                Size = new Size(CONTENT_W - 55, 125)
             };
             page.Controls.Add(info);
+            Dividers(page, 309, 556);
+            MakeSection(page, UiText.Get("PERFORMANS"), px, 337);
+            MakeRowLabel(page, UiText.Get("Animasyon hızı"), px, 377);
+            var rates = new List<ModernButton>();
+            foreach (int rate in new[] { 15, 30, 60 })
+            {
+                var choice = OptionButton(page, rate + " FPS", px + 162 + 112 * rates.Count, 374, 104);
+                rates.Add(choice);
+                choice.Selected = config.AnimationFps == rate;
+                choice.Click += delegate
+                {
+                    if (config.AnimationFps == rate) return;
+                    config.AnimationFps = Anim.Fps = rate;
+                    foreach (var item in rates) item.Selected = item == choice;
+                    preview.SyncAnimation();
+                    overlay.SyncFrameRate();
+                    ScheduleSave();
+                };
+            }
+            var hint = MakeRowLabel(page, UiText.Get("Hedef hız yalnızca nabız efekti ve hareketli zemin için geçerlidir."), px, 418);
+            hint.Font = sliderFont;
+            var reduced = AddToggle(page, UiText.Get("Hareketi azalt"), px, 470);
+            reduced.Name = "ReduceMotion";
+            reduced.SetCheckedSilent(config.ReduceMotion);
+            reduced.CheckedChanged += delegate
+            {
+                config.ReduceMotion = Anim.ReduceMotion = reduced.Checked;
+                if (reduced.Checked)
+                {
+                    reduced.SetCheckedSilent(true);
+                    SelectPage(currentPage, false);
+                }
+                ScheduleSave();
+            };
+            MakeRowLabel(page, UiText.Get("Menü, anahtar ve kaydırıcı animasyonlarını kapatır."), px, 505).Font = sliderFont;
+            var trayHint = MakeRowLabel(page, UiText.Get("Düşük tüketim için arka plan nabzını kapatıp tepsiye gizle."), px, 574);
+            trayHint.Font = sliderFont;
             return page;
         }
 
@@ -3054,17 +3446,42 @@ namespace NativeVcrdbCrosshair
         {
             Panel page = NewPage();
             int px = 28;
-            MakeHeader(page, UiText.Get("Ayarlar"), px, 16);
+            MakeHeader(page, UiText.Get("Ayarlar"), px-4, 19);
             AddLanguageChoice(page, px);
+            var tabs = new TabStrip(new[] { UiText.Get("Görünüm"), UiText.Get("Kısayollar"), UiText.Get("Paylaşım") })
+            {
+                Name = "SettingsTabs", AccessibleName = UiText.Get("Ayarlar"),
+                Bounds = new Rectangle(px, 80, CONTENT_W - 2*px, 42)
+            };
+            page.Controls.Add(tabs);
+            Panel[] panes = { NewPage(), NewPage(), NewPage() };
+            foreach (var pane in panes)
+            {
+                pane.Bounds = new Rectangle(0, 150, CONTENT_W, BODY_H - 150);
+                pane.Visible = pane == panes[0];
+                page.Controls.Add(pane);
+            }
+            tabs.SelectedIndexChanged += delegate
+            {
+                for (int i = 0; i < panes.Length; i++) panes[i].Visible = tabs.SelectedIndex == i;
+            };
+            BuildAppearance(panes[0], px);
+            BuildShortcuts(panes[1], px);
+            BuildSharing(panes[2], px);
+            return page;
+        }
 
-            MakeSection(page, UiText.Get("CAM MALZEMESİ"), px, 69);
+        private void BuildAppearance(Panel page, int px)
+        {
+            Dividers(page, 218);
+            MakeSection(page, UiText.Get("CAM MALZEMESİ"), px, 5);
             var materials = new[] { GlassMaterial.Gloss, GlassMaterial.Quiet, GlassMaterial.Technical };
             var materialNames = new[] { UiText.Get("Parlak Cam"), UiText.Get("Sade Lüks"), UiText.Get("Teknik Lüks") };
             materialButtons = new ModernButton[materials.Length];
             for (int i = 0; i < materials.Length; i++)
             {
                 var material = materials[i];
-                var button = OptionButton(page, materialNames[i], px + i * 134, 94, 125);
+                var button = OptionButton(page, materialNames[i], px + i * 166, 37, 158);
                 materialButtons[i] = button;
                 button.Selected = config.Material == material;
                 button.Click += delegate
@@ -3076,14 +3493,15 @@ namespace NativeVcrdbCrosshair
                 };
             }
 
-            MakeSection(page, UiText.Get("VURGU RENGİ"), px, 144);
+            MakeSection(page, UiText.Get("VURGU RENGİ"), px, 110);
             var accents = new[] { AccentTheme.Burgundy, AccentTheme.Orange, AccentTheme.Purple, AccentTheme.Cyan };
             var accentNames = new[] { UiText.Get("Bordo"), UiText.Get("Turuncu"), UiText.Get("Mor"), UiText.Get("Turkuaz") };
             accentButtons = new ModernButton[accents.Length];
             for (int i = 0; i < accents.Length; i++)
             {
                 var accent = accents[i];
-                var button = OptionButton(page, accentNames[i], px + i * 101, 169, 93);
+                var button = OptionButton(page, accentNames[i], px + i * 124, 142, 118);
+                button.Sample = Theme.AccentColor(accent);
                 accentButtons[i] = button;
                 button.Selected = config.Accent == accent;
                 button.Click += delegate
@@ -3097,52 +3515,83 @@ namespace NativeVcrdbCrosshair
                 };
             }
 
-            MakeSection(page, UiText.Get("GÖSTER / GİZLE KISAYOLU"), px, 224);
+            MakeSection(page, UiText.Get("UYGULAMA"), px, 248);
+            var startup = AddToggle(page, UiText.Get("Windows ile başlat"), px, 292);
+            startup.Left = CONTENT_W - px - startup.Width;
+            startup.SetCheckedSilent(ReadStartup());
+            startup.CheckedChanged += OnStartupToggle;
+            var backgroundPulse = AddToggle(page, UiText.Get("Nabız efektini arka planda sürdür"), px, 352);
+            backgroundPulse.Left = CONTENT_W - px - backgroundPulse.Width;
+            backgroundPulse.Name = "BackgroundPulseToggle";
+            backgroundPulse.SetCheckedSilent(config.BackgroundPulse);
+            backgroundPulse.CheckedChanged += delegate
+            {
+                config.BackgroundPulse = backgroundPulse.Checked;
+                OnEditorActivityChanged(this, EventArgs.Empty);
+                ScheduleSave();
+            };
+            Description(page, UiText.Get("Yalnızca nabız efekti açıkken geçerli."), 389, 42).Font = sliderFont;
+        }
+
+        private void BuildShortcuts(Panel page, int px)
+        {
+            Dividers(page, 244);
+            MakeSection(page, UiText.Get("GÖSTER / GİZLE KISAYOLU"), px, 5);
             hotkeyBox = new HotkeyBox
             {
                 Ctrl = config.HkCtrl, Alt = config.HkAlt, Shift = config.HkShift, KeyValue = config.HkKey,
-                Location = new Point(px, 250), AccessibleName = UiText.Get("Göster veya gizle kısayolu")
+                Location = new Point(px, 42), AccessibleName = UiText.Get("Göster veya gizle kısayolu")
             };
+            shortcutReadout.Text = hotkeyBox.ComboText();
             hotkeyBox.HotkeyChanged += OnHotkeyChanged;
             page.Controls.Add(hotkeyBox);
-            MakeRowLabel(page, UiText.Get("Windows ile başlat"), px + 218, 252);
-            var startup = new ToggleSwitch
-            {
-                Location = new Point(px + 370, 256), AccessibleName = UiText.Get("Windows ile başlat")
-            };
-            startup.SetCheckedSilent(ReadStartup());
-            startup.CheckedChanged += OnStartupToggle;
-            page.Controls.Add(startup);
-
             hotkeyMessage = new Label
             {
                 Font = sliderFont, ForeColor = Theme.TextDim,
                 Text = UiText.Get("Ctrl, Alt veya Shift ile bir tuş; ya da tek başına bir F tuşu."),
-                Location = new Point(px, 294), Size = new Size(CONTENT_W - px * 2, 31)
+                Location = new Point(px, 96), Size = new Size(490, 50)
             };
             page.Controls.Add(hotkeyMessage);
 
-            MakeSection(page, UiText.Get("PAYLAŞIM KODU"), px, 345);
-            shareOutBox = MakeTextBox(page, UiText.Get("Mevcut paylaşım kodu"), px, 373, 303);
+            var holdToggle = AddToggle(page, UiText.Get("Basılı tutarak göster"), px, 148);
+            holdToggle.Name = "HoldVisibilityToggle";
+            holdToggle.Left = CONTENT_W - px - holdToggle.Width;
+            holdToggle.AccessibleName = UiText.Get("Gösterme kısayoluna basılı tutarak göster");
+            holdToggle.SetCheckedSilent(config.HoldVisibility);
+            holdToggle.CheckedChanged += delegate { SetHoldVisibility(holdToggle.Checked); ScheduleSave(); };
+            Description(page, UiText.Get("Açıkken nişangâh yalnızca kısayolu basılı tuttuğunda görünür."), 185, 51).Font = sliderFont;
+            MakeSection(page, UiText.Get("FAVORİLERİM"), px, 278);
+            Description(page, UiText.Get("Kayıtlı profillerini Ctrl + Alt + 1, 2 veya 3 tuşlarına ata."), 317, 55);
+            OptionButton(page, UiText.Get("Etiket ve Kısayol"), px, 383, 196, "tag").Click += delegate { EditProfileDetails(null); };
+        }
+
+        private void BuildSharing(Panel page, int px)
+        {
+            Dividers(page, 151, 340);
+            MakeSection(page, UiText.Get("PAYLAŞIM KODU"), px, 5);
+            shareOutBox = MakeTextBox(page, UiText.Get("Mevcut paylaşım kodu"), px, 46, 350);
             shareOutBox.ReadOnly = true;
-            var copy = OptionButton(page, UiText.Get("Kopyala"), px + 316, 369, 107);
+            var copy = OptionButton(page, UiText.Get("Kopyala"), px + 360, 46, 130, "copy");
+            var copyHint = Description(page, UiText.Get("Bu kod yalnızca geçerli nişangâh tasarımını içerir."), 98, 48);
+            copyHint.Font = sliderFont;
             copy.Click += delegate
             {
                 try
                 {
                     Clipboard.SetText(settings.ToShareCode());
-                    shareMessage.Text = UiText.Get("Kod panoya kopyalandı.");
-                    shareMessage.ForeColor = Glass.Success;
+                    copyHint.Text = UiText.Get("Kod panoya kopyalandı.");
+                    copyHint.ForeColor = Glass.Success;
                 }
                 catch (ExternalException)
                 {
-                    shareMessage.Text = UiText.Get("Pano kullanılıyor. Biraz sonra yeniden dene.");
-                    shareMessage.ForeColor = Glass.Warning;
+                    copyHint.Text = UiText.Get("Pano kullanılıyor. Biraz sonra yeniden dene.");
+                    copyHint.ForeColor = Glass.Warning;
                 }
             };
-            shareInBox = MakeTextBox(page, UiText.Get("İçe aktarılacak paylaşım kodu"), px, 418, 303);
+            MakeSection(page, UiText.Get("KODU İÇE AKTAR"), px, 184);
+            shareInBox = MakeTextBox(page, UiText.Get("İçe aktarılacak paylaşım kodu"), px, 226, 350, UiText.Get("Paylaşım kodunu buraya yapıştır"));
             shareInBox.MaxLength = 2049;
-            var import = OptionButton(page, UiText.Get("İçe Aktar"), px + 316, 414, 107);
+            var import = OptionButton(page, UiText.Get("İçe Aktar"), px + 360, 226, 130, "tray");
             import.Ghost = false;
             import.Click += OnImportCode;
             shareInBox.KeyDown += delegate(object sender, KeyEventArgs e)
@@ -3154,56 +3603,30 @@ namespace NativeVcrdbCrosshair
 
             shareMessage = new Label
             {
-                Font = sliderFont, ForeColor = Theme.TextDim, Location = new Point(px, 452),
-                Size = new Size(CONTENT_W - px * 2, 30)
+                Font = sliderFont, ForeColor = Theme.TextDim, Location = new Point(px, 279),
+                Size = new Size(CONTENT_W - px * 2, 50)
             };
             page.Controls.Add(shareMessage);
-            var reset = OptionButton(page, UiText.Get("Nişangâhı Sıfırla"), px, 493, 164);
+            MakeSection(page, UiText.Get("VARSAYILAN TASARIM"), px, 374);
+            Description(page, UiText.Get("Kayıtlı profillerin ve uygulama ayarların korunur."), 405, 44).Font = sliderFont;
+            var reset = OptionButton(page, UiText.Get("Nişangâhı Sıfırla"), px, 449, 190, "undo");
             reset.Click += delegate
             {
                 if (DarkMessage.Show(this, UiText.Get("Nişangâh varsayılan tasarıma dönsün mü?"), UiText.Get("Sıfırla"),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     ApplySettingsObject(new VcrdbSettings());
             };
-            MakeSection(page, UiText.Get("ARKA PLAN"), px, 550);
-            var backgroundPulse = AddToggle(page, UiText.Get("Nabzı sürdür"), px, 575);
-            backgroundPulse.Name = "BackgroundPulseToggle";
-            backgroundPulse.AccessibleName = UiText.Get("Nabız efektini arka planda sürdür");
-            backgroundPulse.SetCheckedSilent(config.BackgroundPulse);
-            backgroundPulse.CheckedChanged += delegate
-            {
-                config.BackgroundPulse = backgroundPulse.Checked;
-                OnEditorActivityChanged(this, EventArgs.Empty);
-                ScheduleSave();
-            };
-            MakeRowLabel(page, UiText.Get("Yalnızca nabız efekti açıkken geçerli."), px, 609);
-
-            MakeRowLabel(page, UiText.Get("Basılı tutarak göster"), px + 225, 545);
-            var holdToggle = new ToggleSwitch
-            {
-                Name = "HoldVisibilityToggle", Location = new Point(px + 390, 545),
-                AccessibleName = UiText.Get("Gösterme kısayoluna basılı tutarak göster")
-            };
-            holdToggle.SetCheckedSilent(config.HoldVisibility);
-            holdToggle.CheckedChanged += delegate { SetHoldVisibility(holdToggle.Checked); ScheduleSave(); };
-            page.Controls.Add(holdToggle);
-            MakeRowLabel(page, UiText.Get("Gösterme kısayolunu kullanır."), px + 225, 575);
-            return page;
         }
 
         private void AddLanguageChoice(Panel page, int inset)
         {
             string caption = UiText.Get("Dil / Language");
             int x = CONTENT_W - inset - 116;
-            MakeRowLabel(page, caption, x - 103, 25);
-            var language = new ComboBox
+            MakeRowLabel(page, caption, x - 113, 21);
+            var language = new StudioPicker
             {
-                Location = new Point(x, 22), Size = new Size(116, 30),
-                DropDownStyle = ComboBoxStyle.DropDownList, Font = uiFont,
-                BackColor = Theme.BgPanelAlt, ForeColor = Theme.Text,
-                AccessibleName = caption
+                Name = "LanguagePicker", Location = new Point(x, 20), Width = 116, AccessibleName = caption
             };
-            Theme.DarkPicker(language);
             language.Items.AddRange(new object[] { "Türkçe", "English" });
             language.SelectedIndex = config.EnglishUi ? 1 : 0;
             language.SelectionChangeCommitted += delegate
@@ -3224,23 +3647,19 @@ namespace NativeVcrdbCrosshair
             page.Controls.Add(language);
         }
 
-        private TextBox MakeTextBox(Panel page, string name, int x, int y, int width)
+        private TextBox MakeTextBox(Panel page, string name, int x, int y, int width, string hint = null)
         {
-            var box = new TextBox
-            {
-                Location = new Point(x, y), Width = width, AccessibleName = name,
-                BackColor = Theme.BgPanelAlt, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, Font = uiFont
-            };
-            page.Controls.Add(box);
+            var box = new StudioTextBox { AccessibleName = name, Hint = hint };
+            new FieldFrame(page, box, new Rectangle(x, y, width, 36));
             return box;
         }
 
-        private ModernButton OptionButton(Panel page, string title, int x, int y, int width)
+        private ModernButton OptionButton(Panel page, string title, int x, int y, int width, string glyph = null)
         {
             var button = new ModernButton
             {
-                Text = title, Ghost = true, CornerRadius = 9,
-                Location = new Point(x, y), Size = new Size(width, 32)
+                Text = title, Ghost = true, CornerRadius = 10, Glyph = glyph,
+                Location = new Point(x, y), Size = new Size(width, 36)
             };
             page.Controls.Add(button);
             return button;
@@ -3250,8 +3669,6 @@ namespace NativeVcrdbCrosshair
         {
             foreach (Control c in root.Controls)
             {
-                var button = c as ModernButton;
-                if (button != null) button.ResetTheme();
                 if (Equals(c.Tag, "accent-text")) c.ForeColor = Theme.AccentInk;
                 c.Invalidate();
                 if (c.HasChildren) RethemeAll(c);
@@ -3275,6 +3692,7 @@ namespace NativeVcrdbCrosshair
             hotkeyRegistered = RegisterCurrentHotkey();
             if (hotkeyRegistered)
             {
+                shortcutReadout.Text = hotkeyBox.ComboText();
                 hotkeyMessage.Text = UiText.Get("Kısayol etkin.");
                 hotkeyMessage.ForeColor = Glass.Success;
                 SetNotice("");
@@ -3349,23 +3767,24 @@ namespace NativeVcrdbCrosshair
         {
             Panel page = NewPage();
             int px = 28;
-            MakeHeader(page, UiText.Get("Yardım"), px, 16);
-            Label help = new Label();
-            help.Text =
-                UiText.Get("01   TASARLA\n") +
-                UiText.Get("Nişangâh sayfasında renk, merkez noktası ve çizgileri ayarla.\n") +
-                UiText.Get("Sağdaki vizörle sonucu farklı zeminlerde gör.\n\n") +
-                UiText.Get("02   KAYDET VE PAYLAŞ\n") +
-                UiText.Get("Profil Galerisi'nden bir tasarım seç veya kendi profilini kaydet.\n") +
-                UiText.Get("Ayarlar sayfasındaki kodu paylaşarak tasarımı taşıyabilirsin.\n\n") +
-                UiText.Get("03   OYUNA DÖN\n") +
-                UiText.Get("Tepsiye Gizle, editörü kapatmadan arka plana alır.\n") +
-                UiText.Get("Bildirim alanındaki simgeye çift tıklayarak geri dön.\n\n") +
-                UiText.Get("Nişangâh görünmüyorsa Ekran ve Katman sayfasını kontrol et.");
-            help.ForeColor = Theme.Text; help.Font = new Font("Segoe UI", 9.75F);
-            help.AutoSize = false; help.Size = new Size(CONTENT_W - px - 20, BODY_H - 70);
-            help.Location = new Point(px, 78);
-            page.Controls.Add(help);
+            MakeHeader(page, UiText.Get("Yardım"), px - 4, 19);
+            MakeRowLabel(page, "F1", CONTENT_W - 60, 23).Font = Theme.DataFont;
+            Dividers(page, 184, 307, 430);
+            MakeSection(page, UiText.Get("NİŞANGÂH STÜDYOSU"), px, 85);
+            Description(page, UiText.Get("Renk ve çizgileri düzenle. Önizlemede farklı zeminleri dene. Ekrandaki nişangâhı üst çubuktan açıp kapatabilirsin."), 114, 64);
+            MakeSection(page, UiText.Get("PROFİLLER VE PAYLAŞIM"), px, 207);
+            Description(page, UiText.Get("Tasarımını profil olarak kaydet. Bir arkadaşınla paylaşmak için Ayarlar bölümündeki kodu kopyala."), 236, 64);
+            MakeSection(page, UiText.Get("OYUN PENCERESİ"), px, 330);
+            Description(page, UiText.Get("Pencereli veya kenarlıksız mod kullan. Tepsiye gizlediğinde nişangâh açık kalır. Geri dönmek için tepsi simgesine çift tıkla."), 359, 68);
+            MakeSection(page, UiText.Get("KLAVYE KISAYOLLARI"), px, 453);
+            MakeRowLabel(page, UiText.Get("Geri Al") + "  /  " + UiText.Get("Yinele"), px, 485);
+            MakeRowLabel(page, "Ctrl + Z    /    Ctrl + Y", px + 213, 485).Font = Theme.DataFont;
+            MakeRowLabel(page, UiText.Get("Favoriler"), px, 521);
+            MakeRowLabel(page, "Ctrl + Alt + 1 / 2 / 3", px + 213, 521).Font = Theme.DataFont;
+            MakeRowLabel(page, UiText.Get("Profili Kaydet"), px, 557);
+            MakeRowLabel(page, "Ctrl + S", px + 213, 557).Font = Theme.DataFont;
+            MakeRowLabel(page, UiText.Get("Profil ara"), px, 593);
+            MakeRowLabel(page, "Ctrl + F", px + 213, 593).Font = Theme.DataFont;
             return page;
         }
 
@@ -3381,9 +3800,14 @@ namespace NativeVcrdbCrosshair
             if (index == 4 && shareOutBox != null) shareOutBox.Text = settings.ToShareCode();
 
             navTargetY = navItems[index].Top + (navItems[index].Height - slideIndicator.Height) / 2;
-            animate = animate && SystemInformation.IsMenuAnimationEnabled;
+            animate = animate && Anim.AnimateUi;
             if (animate) navAnimTimer.Start();
-            else slideIndicator.Top = navTargetY;
+            else
+            {
+                navAnimTimer.Stop();
+                pageAnimTimer.Stop();
+                slideIndicator.Top = navTargetY;
+            }
 
             if (animate)
             {
@@ -3408,7 +3832,7 @@ namespace NativeVcrdbCrosshair
         {
             isUpdatingUI = true;
             if (slOpacity != null) slOpacity.SetValueSilent(settings.Opacity);
-            if (slOutThick != null) slOutThick.SetValueSilent(settings.OutlineThick);
+            if (slOutThick != null) { slOutThick.SetValueSilent(settings.OutlineThick); slOutThick.Enabled = settings.OutlineShow; }
             if (slDotThick != null) slDotThick.SetValueSilent(settings.DotThick);
             if (slInLen != null) slInLen.SetValueSilent(settings.InLen);
             if (slInThick != null) slInThick.SetValueSilent(settings.InThick);
@@ -3436,6 +3860,7 @@ namespace NativeVcrdbCrosshair
             if (tgPulse != null) tgPulse.SetCheckedSilent(settings.Pulse);
 
             if (shareOutBox != null) shareOutBox.Text = settings.ToShareCode();
+            spectrum.SyncColor(settings.Color);
             if (colorPreviewBar != null) colorPreviewBar.BackColor = settings.Color;
             if (colorMessage != null) colorMessage.Text = "";
             if (hexBox != null) hexBox.Text = "#" + (settings.Color.R.ToString("X2") + settings.Color.G.ToString("X2") + settings.Color.B.ToString("X2"));
@@ -3503,6 +3928,7 @@ namespace NativeVcrdbCrosshair
 
         private void ShowHotkeyFailure(string message)
         {
+            if (!hotkeyRegistered) shortcutReadout.Text = UiText.Get("Kısayol kullanılamıyor");
             hotkeyMessage.Text = message;
             hotkeyMessage.ForeColor = Glass.Warning;
             SetNotice(message);
@@ -3542,7 +3968,7 @@ namespace NativeVcrdbCrosshair
         private void BuildTray()
         {
             trayIcon = new NotifyIcon();
-            trayIcon.Text = "VCRDB Crosshair";
+            trayIcon.Text = "Starlit Crosshair";
             trayIcon.Icon = appIcon ?? SystemIcons.Application;
             trayIcon.DoubleClick += delegate (object s, EventArgs e) { ShowFromTray(); };
             RebuildTrayMenu();

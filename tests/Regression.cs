@@ -131,10 +131,17 @@ internal static class Regression
         Check(value.Opacity == 255 && value.OffsetX == -300 && value.InThick == 1 && value.Scale == 300, "Recover invalid local values.");
 
         var app = new AppConfig { Accent = AccentTheme.Cyan, Material = GlassMaterial.Technical, MonitorDevice = @"\\.\DISPLAY2" };
+        File.WriteAllText(ConfigManager.ConfigPath, data);
+        Check(ConfigManager.Load().AnimationFps == 30 && !ConfigManager.Load().ReduceMotion, "Legacy animation defaults.");
+        File.AppendAllText(ConfigManager.ConfigPath, "\nAnimationFps=0\n");
+        Check(ConfigManager.Load().AnimationFps == 30, "Invalid frame rate falls back safely.");
+        app.AnimationFps = 15;
+        app.ReduceMotion = true;
         Check(ConfigManager.Save(app), "First config save.");
         app.Settings.CopyFrom(settings);
         Check(ConfigManager.Save(app), "Atomic replacement.");
         var loaded = ConfigManager.Load();
+        Check(loaded.AnimationFps == 15 && loaded.ReduceMotion, "Persist performance settings.");
         Check(loaded.Accent == app.Accent && loaded.Material == app.Material && loaded.MonitorDevice == app.MonitorDevice &&
             loaded.Settings.ToConfigString() == data, "Reload settings and display options.");
         foreach (string invalid in new[] { "..", "NUL.txt", "COM¹", @"a\b", "test.", "test " })
@@ -260,7 +267,11 @@ internal static class Regression
                             window = game.MainWindowHandle;
                         }
                         Check(window != IntPtr.Zero, "Open the separate game test window.");
-                        if (GetForegroundWindow() != window && !SetForegroundWindow(window))
+                        if (GetForegroundWindow() != window) SetForegroundWindow(window);
+                        // Windows can grant activation and then switch to another app before the callback.
+                        // Assert the overlay for the window that is actually in front when events settle.
+                        Pump();
+                        if (GetForegroundWindow() != window)
                         {
                             Console.WriteLine("SKIP: this desktop did not allow activating the separate test game.");
                             uint pid;
@@ -286,7 +297,6 @@ internal static class Regression
                         }
                         else
                         {
-                            Pump();
                             Check(Field<VcrdbSettings>(overlay, "settings").OffsetX == 37, "Foreground notification applies the bound game profile.");
                             Console.WriteLine("PASS: Windows foreground event applied the test game profile.");
                         }
@@ -371,7 +381,7 @@ internal static class Regression
 
     private static void TestWorkflowWindow(string screenshots)
     {
-        var library = new AppConfig { HkKey = Keys.F20, HkShift = true };
+        var library = new AppConfig();
         library.Library.UpdateProfile("Aqua test", "loş, erişilebilir", true, 0);
         Check(ConfigManager.Save(library), "Prepare workflow fixture.");
         string package = Path.Combine(ConfigManager.Dir, "workflow.vcpak");
@@ -405,7 +415,7 @@ internal static class Regression
                 }
                 else Console.WriteLine("SKIP: the Ctrl+Alt+1 favorite was not available on this desktop.");
 
-                var holdToggle = (ToggleSwitch)Field<Panel[]>(form, "pages")[4].Controls["HoldVisibilityToggle"];
+                var holdToggle = (ToggleSwitch)Field<Panel[]>(form, "pages")[4].Controls.Find("HoldVisibilityToggle", true)[0];
                 holdToggle.Checked = true;
                 Check(!Field<OverlayForm>(form, "overlay").IsLayerVisible && !Field<HoldToShow>(form, "hold").Tracking,
                     "Hold mode without a press keeps the native layer hidden and its timer off.");
@@ -418,15 +428,49 @@ internal static class Regression
                 int cards = 0;
                 foreach (Control child in gallery.Controls) if (child is PresetCard) cards++;
                 Check(cards == 1, "The live gallery search matches the saved tag.");
+                Call(form, "OnHidePlay", form, EventArgs.Empty);
+                Check(gallery.Controls.Count == 0, "Free gallery cards in the tray.");
+                Call(form, "ShowFromTray");
+                Pump();
+                cards = 0;
+                foreach (Control child in gallery.Controls) if (child is PresetCard) cards++;
+                Check(cards == 1 && Field<TextBox>(form, "profileSearch").Text == "loş", "Restore the filtered gallery.");
+                foreach (Control child in gallery.Controls)
+                {
+                    var card = child as PresetCard;
+                    if (card == null) continue;
+                    var menu = card.ContextMenuStrip;
+                    menu.Show(card, new Point(10,10));
+                    Check(menu.SourceControl == card && card.ProfileName == "Aqua test" && card.Design.OffsetX == 37,
+                        "The shared menu points to the correct profile after tray restore.");
+                    menu.Close();
+                }
                 Field<TextBox>(form, "profileSearch").Clear();
                 if (screenshots != null)
                 {
                     Render(form, Path.Combine(screenshots, "library.png"));
+                    using (var details = new ProfileDetailsDialog(new System.Collections.Generic.List<string> { "Aqua test", "Altın test" },
+                        library.Library, "Aqua test"))
+                    {
+                        details.Show(form);
+                        Pump();
+                        TestPicker(Field<ComboBox>(details, "profile"));
+                        TestPicker(Field<ComboBox>(details, "slot"));
+                        Check(details.Favorite && details.Slot == 0 && details.Tags.Contains("loş"), "Show saved favorite and tags.");
+                        Render(details, Path.Combine(screenshots, "details.png"));
+                        Field<ComboBox>(details, "profile").SelectedIndex = 1;
+                        Check(!details.Favorite && details.Slot == -1 && details.Tags.Length == 0, "Picking another profile updates all fields.");
+                    }
                     using (var dialog = new PackPreviewDialog(pack, new Size(1100, 900)))
                     {
                         dialog.Show(form);
                         Pump();
                         Render(dialog, Path.Combine(screenshots, "pack-selection.png"));
+                        var entries = Field<CheckedListBox>(dialog, "entries");
+                        Check(entries.CheckedItems.Count == 1, "Only new designs are checked initially.");
+                        for (int i = 0; i < entries.Items.Count; i++) entries.SetItemChecked(i, !entries.GetItemChecked(i));
+                        Call(dialog, "ImportSelection");
+                        Check(dialog.Selected.Count == 1 && dialog.Selected[0] == "Aqua test", "Themed checkboxes preserve the selected designs.");
                     }
                     var designs = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, VcrdbSettings>>(pack.Entries);
                     using (var dialog = new CompareProfilesDialog(designs, new Size(1100, 900)))
@@ -452,6 +496,50 @@ internal static class Regression
             ConfigManager.DeleteProfile("Aqua test");
             ConfigManager.DeleteProfile("Altın test");
         }
+    }
+
+    private static void TestPreviewBuffer()
+    {
+        var settings = new VcrdbSettings { Opacity = 129, DotShow = true, Marker = CenterShape.Ring,
+            DotThick = 9, DoubleOutline = true, RoundedArms = true, RightLength = 200 };
+        var bounds = new Rectangle(0, 0, 237, 193);
+        using (var buffer = new PreviewBuffer())
+        using (var reference = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppPArgb))
+        using (var actual = new Bitmap(bounds.Width, bounds.Height))
+        using (var expected = new Bitmap(bounds.Width, bounds.Height))
+        using (var attributes = new ImageAttributes())
+        {
+            Bitmap previous = null;
+            foreach (var center in new[] { new PointF(118.5f, 96.5f), new PointF(113.3f, 84.7f), new PointF(6, 5), new PointF(210, 185) })
+            {
+                using (var g = Graphics.FromImage(reference))
+                {
+                    g.Clear(Color.Transparent);
+                    CrosshairRenderer.Render(g, center.X, center.Y, settings, 1.7f, 255);
+                }
+                using (var g = Graphics.FromImage(expected))
+                {
+                    g.Clear(Color.SlateBlue);
+                    attributes.SetColorMatrix(new ColorMatrix { Matrix33 = settings.Opacity / 255f });
+                    g.DrawImage(reference, bounds, 0, 0, bounds.Width, bounds.Height, GraphicsUnit.Pixel, attributes);
+                }
+                using (var g = Graphics.FromImage(actual))
+                {
+                    g.Clear(Color.SlateBlue);
+                    CrosshairRenderer.RenderPreview(g, bounds, center.X, center.Y, settings, 1.7f, buffer);
+                }
+                var pixels = Field<Bitmap>(buffer, "pixels");
+                Check(pixels.Width < bounds.Width && pixels.Height < bounds.Height, "Local alpha layer.");
+                if (center.X == 113.3f) Check(previous == pixels, "Reuse alpha buffer across frames.");
+                previous = pixels;
+                for (int y=0; y<bounds.Height; y++)
+                    for (int x=0; x<bounds.Width; x++)
+                        if (actual.GetPixel(x,y) != expected.GetPixel(x,y))
+                            throw new InvalidOperationException("Alpha mismatch at " + x + "," + y + " for " + center);
+                settings.Opacity += 23;
+            }
+        }
+        Console.WriteLine("PASS: opacity and edge clipping match the full-size reference pixel for pixel.");
     }
 
     private static void TestGeometry()
@@ -554,8 +642,85 @@ internal static class Regression
         }
     }
 
+    private static void TestPicker(ComboBox picker)
+    {
+        Check(picker.DropDownStyle == ComboBoxStyle.DropDownList && picker.SelectedIndex >= 0 &&
+            picker.TabStop && !String.IsNullOrEmpty(picker.AccessibleName), "The picker is named and keyboard selectable.");
+        if (SystemInformation.HighContrast) return;
+        using (var image = new Bitmap(picker.Width, picker.Height))
+        {
+            picker.DrawToBitmap(image, picker.ClientRectangle);
+            Check(image.GetPixel(picker.Width - 10, 8).ToArgb() == Theme.BgPanelAlt.ToArgb(),
+                "The arrow button uses the same dark background as the selected text.");
+            Check(image.GetPixel(0, 0).ToArgb() == picker.Parent.BackColor.ToArgb(),
+                "The rounded picker corner must show the window background.");
+            bool chevron = false;
+            for (int x = picker.Width - 24; x < picker.Width - 12; x++)
+                for (int y = picker.Height / 2 - 4; y <= picker.Height / 2 + 4; y++)
+                    if (image.GetPixel(x, y).GetBrightness() > 0.45f) chevron = true;
+            Check(chevron, "The picker arrow is visible.");
+        }
+    }
+
+    private static void TestInputFields(MainForm form)
+    {
+        Call(form, "SelectPage", 3, false);
+        TestPicker(Field<ComboBox>(form, "monitorSelect"));
+        Call(form, "SelectPage", 4, false);
+        var language = (ComboBox)Field<Panel[]>(form, "pages")[4].Controls["LanguagePicker"];
+        TestPicker(language);
+        Check(language.Items.Count == 2 && language.Text == "Türkçe", "The selected language matches the configuration.");
+        foreach (var field in new[] { "profileSearch", "hexBox", "shareOutBox", "shareInBox" })
+        {
+            var box = Field<TextBox>(form, field);
+            Check(box.BorderStyle == BorderStyle.None && box.Parent is FieldFrame &&
+                box.Left >= 8 && box.Right <= box.Parent.Width - 8 && box.Top > 0 && box.Bottom < box.Parent.Height,
+                "Text is inset and remains inside the field: " + field);
+        }
+        Call(form, "SelectPage", 0, false);
+        Console.WriteLine("PASS: dark language and display selectors, visible chevrons and padded text fields.");
+    }
+
+    private static void TestActionButton()
+    {
+        var button = new ModernButton { Text = "Profil Olarak Kaydet", Glyph = "plus", Size = new Size(255, 44) };
+        using (button)
+        using (var image = new Bitmap(button.Width, button.Height))
+        {
+            button.DrawToBitmap(image, button.ClientRectangle);
+            int left = image.Width, right = -1;
+            bool gap = true;
+            for (int x = 8; x < image.Width-8; x++)
+            {
+                for (int y = 9; y < image.Height-9; y++)
+                {
+                    if (image.GetPixel(x, y).GetBrightness() > .45f) continue;
+                    left = Math.Min(x, left);
+                    right = Math.Max(x, right);
+                    if (x >= left+15 && x <= left+19) gap = false;
+                }
+            }
+            Check(right-left > 90 && Math.Abs(left+right-image.Width) < 8 && gap, "Center the plus and label with a clear gap.");
+            Call(button, "OnMouseEnter", EventArgs.Empty);
+            Pump();
+            Check(Field<float>(button, "heat") == 1f, "The hover transition reaches its end.");
+            bool reduced = Anim.ReduceMotion;
+            try
+            {
+                Anim.ReduceMotion = true;
+                Call(button, "OnMouseLeave", EventArgs.Empty);
+                Check(Field<float>(button, "heat") == 0f, "Reduced motion changes the button without a transition.");
+            }
+            finally { Anim.ReduceMotion = reduced; }
+        }
+        Console.WriteLine("PASS: button label spacing, hover and reduced motion.");
+    }
+
     private static void TestTitleCorners(MainForm form)
     {
+        var logo = Field<Bitmap>(form, "titleLogo");
+        Check(logo != null && logo.Size == new Size(54, 54) && logo.GetPixel(0, 0).A == 0 && logo.GetPixel(27, 27).A > 200,
+            "The embedded title icon preserves the transparent corners and center of the main logo.");
         var pill = Field<StatusPill>(form, "statusPill");
         Control bar = pill.Parent;
         using (var visible = new Bitmap(bar.Width, bar.Height))
@@ -585,12 +750,31 @@ internal static class Regression
         var overlay = Field<OverlayForm>(form, "overlay");
         var overlayTimer = Field<Timer>(overlay, "pulseTimer");
         var previewTimer = Field<Timer>(editorPreview, "pulseTimer");
-        var backgroundPulse = (ToggleSwitch)Field<Panel[]>(form, "pages")[4].Controls["BackgroundPulseToggle"];
+        var backgroundPulse = (ToggleSwitch)Field<Panel[]>(form, "pages")[4].Controls.Find("BackgroundPulseToggle", true)[0];
         var pulse = Field<ToggleSwitch>(form, "tgPulse");
 
+        var display = Field<Panel[]>(form, "pages")[3];
+        foreach (int rate in new[] { 15, 60, 30 })
+        {
+            foreach (Control c in display.Controls)
+                if (c.Text == rate + " FPS") Call(c, "OnClick", EventArgs.Empty);
+            Check(previewTimer.Interval == (1000 + rate / 2) / rate && overlayTimer.Interval == previewTimer.Interval,
+                "Preview and overlay follow the selected frame rate.");
+        }
+        var reduced = (ToggleSwitch)display.Controls["ReduceMotion"];
+        reduced.Checked = true;
+        Call(form, "SelectPage", 3, true);
+        Check(!Field<Timer>(form, "pageAnimTimer").Enabled && !Field<Timer>(form, "navAnimTimer").Enabled, "Reduced motion skips transitions.");
+        reduced.Checked = false;
+        Call(form, "SelectPage", 0, false);
+        Field<ModernSlider>(form, "slOpacity").Value = 143;
         pulse.Checked = true;
+        Pump();
+        var buffer = Field<PreviewBuffer>(editorPreview, "alphaBuffer");
+        Check(Field<Bitmap>(buffer, "pixels") != null, "Translucent preview allocated.");
         Check(overlayTimer.Enabled && previewTimer.Enabled, "Pulse animates when the editor is open.");
         Call(form, "OnHidePlay", form, EventArgs.Empty);
+        Check(Field<Bitmap>(buffer, "pixels") == null, "Release translucent preview in the tray.");
         Check(overlay.IsLayerVisible && !overlayTimer.Enabled && !previewTimer.Enabled, "Tray keeps the static layer with no animation timer.");
         Check(Field<LayeredSurface>(overlay, "surface") == null && Field<Bitmap>(editorPreview, "background") == null,
             "Release hidden editor and static layer drawing buffers.");
@@ -608,6 +792,45 @@ internal static class Regression
         Call(form, "ShowFromTray");
         backgroundPulse.Checked = false;
         pulse.Checked = false;
+        Field<ModernSlider>(form, "slOpacity").Value = 255;
+    }
+
+    private static void TestDefaultShortcut(MainForm form)
+    {
+        var defaults = new AppConfig();
+        Check(defaults.HkCtrl && defaults.HkAlt && !defaults.HkShift && defaults.HkKey == Keys.C && !defaults.HoldVisibility,
+            "The factory shortcut toggles the reticle with Ctrl+Alt+C.");
+        var box = Field<HotkeyBox>(form, "hotkeyBox");
+        box.Ctrl = defaults.HkCtrl;
+        box.Alt = defaults.HkAlt;
+        box.Shift = defaults.HkShift;
+        box.KeyValue = defaults.HkKey;
+        Call(form, "OnHotkeyChanged", box, EventArgs.Empty);
+        if (!Field<bool>(form, "hotkeyRegistered") || box.KeyValue != Keys.C)
+        {
+            Check(Field<Label>(form, "hotkeyMessage").ForeColor == Glass.Warning,
+                "Windows must report a conflict when Ctrl+Alt+C is unavailable.");
+            Console.WriteLine("SKIP: Windows did not grant Ctrl+Alt+C on this desktop.");
+            return;
+        }
+        Check(box.ComboText() == "CTRL + ALT + C" && Field<Label>(form, "shortcutReadout").Text == box.ComboText(),
+            "Header and shortcut editor reflect the actual registration.");
+        var overlay = Field<OverlayForm>(form, "overlay");
+        bool initial = overlay.IsLayerVisible;
+        for (int i = 0; i < 2; i++)
+        {
+            var message = Message.Create(form.Handle, 0x0312, new IntPtr(0xB001), new IntPtr(((int)Keys.C << 16) | 3));
+            typeof(MainForm).GetMethod("WndProc", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(form, new object[] { message });
+            var status = Field<StatusPill>(form, "statusPill");
+            Check(overlay.IsLayerVisible == (i == 0 ? !initial : initial) &&
+                status.On == overlay.IsLayerVisible, "Shortcut toggles layer and status.");
+            Check(status.Glyph == (status.On ? "eye" : "eye-off") &&
+                status.Text == (status.On ? "Görünür" : "Gizli") &&
+                ((status.AccessibilityObject.State & AccessibleStates.Checked) != 0) == status.On,
+                "Visibility uses matching text, icon and accessible state.");
+        }
+        Console.WriteLine("PASS: Windows registered Ctrl+Alt+C, both WM_HOTKEY transitions matched the visible status.");
     }
 
     private static void TestWindow(string screenshots)
@@ -645,8 +868,43 @@ internal static class Regression
             }
             else throw new System.ComponentModel.Win32Exception(hotkeyError, "Unable to reserve the test hotkey.");
 
+            TestActionButton();
+            TestInputFields(form);
             TestTitleCorners(form);
+            var opacity = Field<ModernSlider>(form, "slOpacity");
+            opacity.Value = 0;
+            Check(Field<Label>(form, "previewReadout").ForeColor == Glass.Warning &&
+                !Field<OverlayForm>(form, "overlay").IsLayerVisible, "Warn about transparent designs.");
+            opacity.Value = 255;
+            Check(Field<Label>(form, "previewReadout").ForeColor == Optics.WarmInk, "Restore the preview readout.");
             TestBackground(form);
+            var number = Field<ModernSlider>(form, "slScale");
+            Call(number, "OnKeyDown", new KeyEventArgs(Keys.Enter));
+            Check(number.Editing, "Enter opens numeric editing.");
+            var input = Field<TextBox>(number, "input");
+            input.Text = "174";
+            Call(input, "OnKeyDown", new KeyEventArgs(Keys.Enter));
+            Check(number.Value == 174 && number.AccessibilityObject.Value == "174%", "Enter commits typed slider value.");
+            Call(number, "EditValue");
+            input.Text = "9999";
+            Call(input, "OnKeyDown", new KeyEventArgs(Keys.Escape));
+            Check(number.Value == 174 && !number.Editing, "Escape cancels editing.");
+            Call(number, "EditValue");
+            input.Text = "987";
+            Call(input, "OnKeyDown", new KeyEventArgs(Keys.Enter));
+            Check(number.Value == 300, "Bound typed slider values.");
+            var spectrum = Field<ColorSpectrumControl>(form, "spectrum");
+            Call(spectrum, "OnKeyDown", new KeyEventArgs(Keys.Right));
+            Check(spectrum.SelectedColor == Field<VcrdbSettings>(form, "settings").Color, "Keyboard color picking.");
+            Call(form, "ApplySettingsObject", new VcrdbSettings());
+            Check(spectrum.SelectedColor == new VcrdbSettings().Color, "Synchronize the color picker after reset.");
+            var message = Message.Create(form.Handle, 0x100, IntPtr.Zero, IntPtr.Zero);
+            Call(form, "ProcessCmdKey", message, Keys.Control | Keys.F);
+            Check(Field<TextBox>(form, "profileSearch").Focused, "Ctrl+F opens and focuses profile search.");
+            Call(form, "ProcessCmdKey", message, Keys.F1);
+            Check(Field<int>(form, "currentPage") == 5, "F1 opens help.");
+            Call(form, "SelectPage", 0, false);
+            Console.WriteLine("PASS: numeric input, color selection, accessible values and keyboard shortcuts.");
             Field<ModernSlider>(form, "slScale").Value = 184;
             Check(Field<ModernSlider>(form, "positionScaleSlider").Value == 184, "Editing scale updates both controls.");
             Field<ModernSlider>(form, "positionScaleSlider").Value = 126;
@@ -659,13 +917,21 @@ internal static class Regression
             Call(form, "ShowFromTray");
             Pump();
             Check(form.Visible, "Editor reopens from the tray.");
+            TestDefaultShortcut(form);
 
             if (screenshots != null)
             {
                 Field<ModernSlider>(form, "slScale").Value = 100;
+                Render(form, Path.Combine(screenshots, "hidden.png"));
                 Call(form, "ToggleCrosshair");
-                Call(form, "SetNotice", "");
                 Render(form, Path.Combine(screenshots, "studio.png"));
+                Call(form, "SelectPage", 3, false);
+                Render(form, Path.Combine(screenshots, "performance.png"));
+                Call(form, "SelectPage", 2, false);
+                Render(form, Path.Combine(screenshots, "position.png"));
+                Call(form, "SelectPage", 5, false);
+                Render(form, Path.Combine(screenshots, "help.png"));
+                Call(form, "SelectPage", 0, false);
                 var preview = Field<PreviewPanel>(form, "preview");
                 var settings = Field<VcrdbSettings>(form, "settings").Clone();
                 settings.DotShow = true;
@@ -677,8 +943,17 @@ internal static class Regression
                 foreach (Control control in Field<Panel[]>(form, "pages")[0].Controls)
                 {
                     var tab = control as TabStrip;
-                    if (tab != null) Call(tab, "SelectTab", 4);
+                    if (tab == null) continue;
+                    Call(tab, "SelectTab", 2);
+                    Render(form, Path.Combine(screenshots, "inner.png"));
+                    Call(tab, "SelectTab", 4);
                 }
+                foreach (Control group in preview.Parent.Controls)
+                    if (group.Visible)
+                        foreach (Control choice in group.Controls)
+                            if (choice.Text == "Optik") Call(choice, "OnClick", EventArgs.Empty);
+                Check(preview.BgMode == 0, "The original optical background remains available.");
+                Render(form, Path.Combine(screenshots, "optical.png"));
                 var visibility = preview.Parent.Controls["VisibilityTest"];
                 Call(visibility, "OnClick", EventArgs.Empty);
                 Render(form, Path.Combine(screenshots, "shape-and-sky.png"));
@@ -688,6 +963,7 @@ internal static class Regression
                             if (choice.Text == "Hareket") Call(choice, "OnClick", EventArgs.Empty);
                 Render(form, Path.Combine(screenshots, "motion.png"));
                 Call(visibility, "OnClick", EventArgs.Empty);
+                Check(preview.BgMode == 0, "Visibility test restores the selected normal background.");
                 Call(form, "SelectPage", 1, false);
                 Pump();
                 Render(form, Path.Combine(screenshots, "profiles.png"));
@@ -697,19 +973,53 @@ internal static class Regression
                 {
                     dialog.Show(form);
                     Pump();
+                    TestPicker(Field<ComboBox>(dialog, "profile"));
                     Render(dialog, Path.Combine(screenshots, "game-profiles.png"));
+                    Field<ListBox>(dialog, "rules").SelectedIndex = 0;
+                    Check(Field<TextBox>(dialog, "executable").Text == "example-game.exe", "A selected game fills in the executable name.");
                 }
                 Call(form, "SelectPage", 4, false);
-                Field<Label>(form, "hotkeyMessage").Text = "Ctrl, Alt veya Shift ile bir tuş; ya da tek başına bir F tuşu.";
-                Field<Label>(form, "hotkeyMessage").ForeColor = Theme.TextDim;
-                Field<HotkeyBox>(form, "hotkeyBox").KeyValue = Keys.C;
-                Field<HotkeyBox>(form, "hotkeyBox").Shift = false;
                 Pump();
                 Render(form, Path.Combine(screenshots, "settings.png"));
+                var tabs = Field<Panel[]>(form,"pages")[4].Controls["SettingsTabs"];
+                Call(tabs, "SelectTab", 1);
+                Render(form, Path.Combine(screenshots, "shortcuts.png"));
+                Call(tabs, "SelectTab", 2);
+                Render(form, Path.Combine(screenshots, "sharing.png"));
             }
             form.Close();
         }
 
+        config = new AppConfig { EnglishUi = true };
+        config.ReduceMotion = true;
+        config.AnimationFps = 15;
+        Check(ConfigManager.Save(config), "Save English settings.");
+        using (var form = new MainForm(new Size(2000, 1000)))
+        {
+            form.Show();
+            Pump();
+            Call(form, "SelectPage", 3, true);
+            var display = Field<Panel[]>(form, "pages")[3];
+            Check(display.Controls["ReduceMotion"].AccessibleName == "Reduce motion" &&
+                Field<Timer>(Field<PreviewPanel>(form, "preview"), "pulseTimer").Interval == 67 &&
+                !Field<Timer>(form, "pageAnimTimer").Enabled, "English UI restores reduced motion and 15 FPS.");
+            if (screenshots != null)
+            {
+                Render(form, Path.Combine(screenshots, "performance-en.png"));
+                Call(form, "SelectPage", 0, false);
+                Render(form, Path.Combine(screenshots, "studio-en.png"));
+                Call(form, "SelectPage", 4, false);
+                Render(form, Path.Combine(screenshots, "settings-en.png"));
+                var tabs = Field<Panel[]>(form,"pages")[4].Controls["SettingsTabs"];
+                Call(tabs, "SelectTab", 1);
+                Render(form, Path.Combine(screenshots, "shortcuts-en.png"));
+                Call(tabs, "SelectTab", 2);
+                Render(form, Path.Combine(screenshots, "sharing-en.png"));
+            }
+            form.Close();
+        }
+        config.EnglishUi = false;
+        Check(ConfigManager.Save(config), "Restore Turkish fixture.");
         using (var form = new MainForm(new Size(800, 560)))
         {
             form.Show();
@@ -744,6 +1054,7 @@ internal static class Regression
             TestShapesAndPack();
             TestWorkflowData();
             TestGeometry();
+            TestPreviewBuffer();
             if (args.Length > 0 && args[0] == "--offscreen")
                 Console.WriteLine("SKIP: desktop pixel capture requires an active desktop; offscreen run requested.");
             else TestDesktopLayer();

@@ -2,7 +2,7 @@
 
 # Starlit Crosshair
 
-A native Windows crosshair editor with a click-through desktop overlay. Build a reticle in a live preview, save designs, and use them in windowed or borderless games. The application window is titled **Crosshair Studio**; the file you run is **OzelCrosshair.exe**.
+A native Windows crosshair editor with a click-through desktop overlay. Build a reticle in a live preview, save designs, and use them in windowed or borderless games. The application window is titled **Starlit Crosshair**; the file you run is **OzelCrosshair.exe**.
 
 ## Download and run
 
@@ -13,17 +13,32 @@ A native Windows crosshair editor with a click-through desktop overlay. Build a 
 Requires **Windows 10 or Windows 11** and **.NET Framework 4.8 or later** (included in Windows 11 and recent Windows 10 installations). A modern .NET SDK alone does not replace .NET Framework. The program is not digitally signed; Windows may show a publisher warning. Verify the download against the release's `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\Starlit-Crosshair-1.0.0-windows.zip -Algorithm SHA256
+Get-FileHash .\Starlit-Crosshair-1.1.1-windows.zip -Algorithm SHA256
 ```
 
 Compare the hash with the line for that exact filename. The portable ZIP contains the executable, both READMEs, license and changelog. Your settings are stored separately in your Windows account.
 
+## Finding your way around 1.1.1
+
+Select a page on the left. Controls are in the middle and the live preview is on the right. On narrower screens, use **Go to Preview** and **Back to editor** to move between the stacked panels.
+
+- **Editor** lets you drag a slider or click its value to type a number. Enter applies it and Esc cancels. Arrow keys step through focused sliders or the spectrum. Hold Shift for larger steps on the spectrum.
+- **Profiles** groups search, favorites, game bindings, comparison and pack import/export.
+- **Position** handles calibration and design offsets. **Display** handles monitor selection and performance.
+- **Settings → Appearance** groups the theme, startup and background behavior. **Shortcuts** contains the visibility shortcut and hold mode. **Sharing** contains share codes and reset. The language selector stays at the top of Settings.
+
 ## Design a crosshair
 
 - Change color, opacity, outline, center marker, line lengths, thickness, gap, scale and position. The Shape tab offers square, ring and diamond markers, rounded ends and independent arm lengths; 0% hides an arm.
-- The live preview uses the same renderer as the overlay. Compare at 1×, 2× or 3× over light, checkerboard and optical backgrounds. Visibility Test adds simulated sky, dim-room and moving backgrounds.
+- The live preview uses the same renderer as the overlay. Compare at 1×, 2× or 3× over night, light, checkerboard and optical backgrounds. Visibility Test adds simulated sky, dim-room and moving backgrounds.
 - Contrast presets and a black/white double outline help a design stand out. Use side-by-side comparison to inspect two profiles at the same zoom and background.
 - Undo and redo with **Ctrl+Z / Ctrl+Y** or the toolbar. Nearby continuous adjustments are grouped; history lasts for the current session. Share-code output follows imports, reset, profile selection, undo and redo.
+
+## Performance settings in 1.1.1
+
+Under **Display → Performance**, choose a target of 15, 30 (default) or 60 FPS for pulse and moving backgrounds. Use 15 FPS for fewer updates. Actual rates depend on Windows timer resolution and system load. This setting does not control game frame rates.
+
+**Reduce motion** disables menu, slider and switch animations. Pulse remains a separate design option. For minimal activity while playing, leave background pulse off in Settings and select **Hide in Tray**. Hiding or minimizing stops the editor preview and frees its drawing buffers and gallery cards. Reopening the gallery restores your filter.
 
 ## Profiles and game bindings
 
@@ -37,7 +52,7 @@ Select the output monitor on the display/layer page. If it disconnects, the over
 
 ## Share and back up
 
-- Copy or import a **VCRDB share code** on the Settings page to transfer one reticle design.
+- Copy or import a **VCRDB share code** in **Settings → Sharing** to transfer one reticle design.
 - Import or export **`.vcpak` profile packs** from the profile gallery. Preview and select entries before importing. Existing profiles with the same name are kept.
 - Packs carry **custom designs only**. They do not carry application settings, favorite assignments, tags, monitor calibration or game bindings. A share code also carries a design only.
 - For a **full backup**, exit the application from its tray menu and copy the entire `%APPDATA%\VCRDBCrosshair` folder, including `config.ini` and `profiles`. To restore, keep the app closed and restore that folder. Back up an existing folder before replacing it.
@@ -48,9 +63,10 @@ Select the output monitor on the display/layer page. If it disconnects, the over
 | --- | --- |
 | Toggle the overlay | Ctrl+Alt+C (configurable) |
 | Load an assigned favorite | Ctrl+Alt+1, Ctrl+Alt+2, Ctrl+Alt+3 |
+| Save profile / search profiles / help | Ctrl+S / Ctrl+F / F1 |
 | Undo / redo a design edit | Ctrl+Z / Ctrl+Y in the editor |
 
-Use the top status control to toggle visibility. **Hold to show** displays the overlay only while your configured chord is held. **Hide to tray** keeps it running while you play; double-click the notification icon to reopen the editor. The overlay stays static when the editor is hidden or minimized by default; enable background pulse in Settings to keep its pulse animation running.
+Click the eye button or press **Ctrl+Alt+C** to toggle the overlay. An open eye indicates **Visible** and a crossed-out eye indicates **Hidden**. **Hold to show** displays the overlay only while your configured chord is held. **Hide to tray** keeps it running while you play; double-click the notification icon to reopen the editor. The overlay stays static when the editor is hidden or minimized by default; enable background pulse in Settings to keep its pulse animation running.
 
 Change the accent, glass material or language in Settings. **Language changes apply after you exit and reopen the application.** A second launch shows a warning using your saved language and theme; use the existing tray icon to reopen the first instance.
 
@@ -63,7 +79,7 @@ Build.bat
 tests\Run.bat test-results
 ```
 
-The scripts use the Windows .NET Framework compiler, enforce **C# 5**, and treat compiler warnings as errors. There are no NuGet packages to restore. `Build.bat` produces `OzelCrosshair.exe` in the repository root.
+The scripts use the Windows .NET Framework compiler, enforce **C# 5**, and treat compiler warnings as errors. There are no NuGet packages to restore. `Build.bat` produces `OzelCrosshair.exe` in the repository root. At build time, Windows PowerShell runs `Build-Logo.ps1` to generate the title icon directly from `assets/Crosshair.png`. Only the small title image is embedded alongside the Windows icon.
 
 Run the complete regression suite on an **interactive Windows desktop dedicated to testing**. It briefly shows native windows, tests global shortcut registration, activates a fixture window, and samples the real desktop compositor. Screenshots are written to the optional directory argument (`test-results` above). Tests use their own unique temporary data folder and remove it afterward. If Windows refuses foreground activation or hotkeys, the suite prints a `SKIP`; read those messages before interpreting a passing exit code.
 

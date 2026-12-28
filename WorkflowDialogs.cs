@@ -9,6 +9,8 @@ namespace NativeVcrdbCrosshair
     {
         protected WorkflowDialog(string title, Size size)
         {
+            AutoScaleMode = AutoScaleMode.None;
+            Font = Theme.BodyFont;
             Text = title;
             ClientSize = size;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -29,7 +31,7 @@ namespace NativeVcrdbCrosshair
 
         protected Label Caption(string text, int x, int y, int width, int height)
         {
-            var label = new Label { Text = text, Bounds = new Rectangle(x, y, width, height), ForeColor = Theme.TextDim };
+            var label = new Label { Text = text, Bounds = new Rectangle(x, y, width, height), ForeColor = Theme.TextDim, Font = Theme.ButtonFont, UseMnemonic = false };
             Controls.Add(label);
             return label;
         }
@@ -44,12 +46,7 @@ namespace NativeVcrdbCrosshair
 
         protected ComboBox Picker(string name, int x, int y, int width)
         {
-            var box = new ComboBox
-            {
-                AccessibleName = name, Bounds = new Rectangle(x, y, width, 30),
-                DropDownStyle = ComboBoxStyle.DropDownList
-            };
-            Theme.DarkPicker(box);
+            var box = new StudioPicker { AccessibleName = name, Location = new Point(x, y), Width = width };
             Controls.Add(box);
             return box;
         }
@@ -67,30 +64,25 @@ namespace NativeVcrdbCrosshair
         internal int Slot { get { return slot.SelectedIndex - 1; } }
 
         internal ProfileDetailsDialog(List<string> names, ProfileLibrary library, string selected)
-            : base(UiText.Get("Etiketler ve favoriler"), new Size(490, 310))
+            : base(UiText.Get("Etiketler ve favoriler"), new Size(490, 334))
         {
             this.library = library;
             Caption(UiText.Get("Kayıtlı profil"), 22, 17, 390, 19);
             profile = Picker(UiText.Get("Kayıtlı profil"), 22, 40, 446);
             foreach (string name in names) profile.Items.Add(name);
-            Caption(UiText.Get("Etiketler · virgülle ayır"), 22, 78, 390, 19);
-            tags = new TextBox
-            {
-                Bounds = new Rectangle(22, 100, 446, 28), MaxLength = 120,
-                BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.BgPanelAlt, ForeColor = Theme.Text,
-                AccessibleName = UiText.Get("Profil etiketleri")
-            };
-            Controls.Add(tags);
-            Caption(UiText.Get("Favori olarak işaretle"), 22, 143, 180, 22);
-            favorite = new ToggleSwitch { Location = new Point(183, 138), AccessibleName = UiText.Get("Favori") };
+            Caption(UiText.Get("Etiketler · virgülle ayır"), 22, 87, 390, 19);
+            tags = new StudioTextBox { MaxLength = 120, AccessibleName = UiText.Get("Profil etiketleri") };
+            new FieldFrame(this, tags, new Rectangle(22, 109, 446, 36));
+            Caption(UiText.Get("Favori olarak işaretle"), 22, 162, 180, 22);
+            favorite = new ToggleSwitch { Location = new Point(183, 157), AccessibleName = UiText.Get("Favori") };
             Controls.Add(favorite);
-            Caption(UiText.Get("Favori kısayolu"), 22, 181, 190, 20);
-            slot = Picker(UiText.Get("Favori kısayolu"), 22, 202, 246);
+            Caption(UiText.Get("Favori kısayolu"), 22, 199, 190, 20);
+            slot = Picker(UiText.Get("Favori kısayolu"), 22, 221, 246);
             slot.Items.AddRange(new object[] { UiText.Get("Kısayol yok"), "Ctrl + Alt + 1", "Ctrl + Alt + 2", "Ctrl + Alt + 3" });
             profile.SelectedIndexChanged += delegate { LoadSelected(); };
             profile.SelectedIndex = Math.Max(0, names.FindIndex(name => String.Equals(name, selected, StringComparison.OrdinalIgnoreCase)));
-            ActionButton(UiText.Get("Vazgeç"), 246, 260, 102, Close);
-            ActionButton(UiText.Get("Kaydet"), 356, 260, 112, Save, true);
+            ActionButton(UiText.Get("Vazgeç"), 246, 279, 102, Close);
+            ActionButton(UiText.Get("Kaydet"), 356, 279, 112, Save, true);
         }
 
         private void LoadSelected()
@@ -128,7 +120,9 @@ namespace NativeVcrdbCrosshair
             Offset = initial;
             Caption(display, 22, 18, 396, 22);
             Caption(UiText.Get("Yön tuşları 1 piksel, Shift ile 10 piksel. Düzeltme bu ekrana kaydedilir."), 22, 44, 396, 44);
-            readout = Caption("", 164, 107, 236, 29);
+            readout = Caption("", 164, 107, 258, 29);
+            readout.Font = Theme.DataFont;
+            readout.ForeColor = Theme.AccentInk;
             ActionButton("↑", 66, 96, 37, () => Nudge(0, -1));
             ActionButton("←", 22, 136, 37, () => Nudge(-1, 0));
             ActionButton("↓", 66, 136, 37, () => Nudge(0, 1));
@@ -203,16 +197,16 @@ namespace NativeVcrdbCrosshair
             leftChoice.SelectedIndex = 0;
             rightChoice.SelectedIndex = 1;
 
-            var scene = Picker(UiText.Get("Ortak zemin"), 20, ClientSize.Height - 48, 143);
-            scene.Items.AddRange(new object[] { UiText.Get("Optik vizör"), UiText.Get("Gökyüzü"), UiText.Get("Loş ortam") });
+            var scene = Picker(UiText.Get("Ortak zemin"), 20, ClientSize.Height - 54, 143);
+            scene.Items.AddRange(new object[] { UiText.Get("Gece"), UiText.Get("Optik vizör"), UiText.Get("Gökyüzü"), UiText.Get("Loş ortam") });
             scene.SelectedIndexChanged += delegate
             {
-                int mode = scene.SelectedIndex == 0 ? 0 : VisibilityScenes.Sky + scene.SelectedIndex - 1;
+                int mode = scene.SelectedIndex == 0 ? NightScene.Mode : scene.SelectedIndex == 1 ? 0 : VisibilityScenes.Sky + scene.SelectedIndex - 2;
                 left.SetBackgroundMode(mode);
                 right.SetBackgroundMode(mode);
             };
             scene.SelectedIndex = 0;
-            var zoom = Picker(UiText.Get("Ortak yakınlaştırma"), 175, ClientSize.Height - 48, 86);
+            var zoom = Picker(UiText.Get("Ortak yakınlaştırma"), 175, ClientSize.Height - 54, 86);
             zoom.Items.AddRange(new object[] { "1×", "2×", "3×" });
             zoom.SelectedIndexChanged += delegate { left.Zoom = right.Zoom = zoom.SelectedIndex + 1; left.Invalidate(); right.Invalidate(); };
             zoom.SelectedIndex = 1;
@@ -231,10 +225,10 @@ namespace NativeVcrdbCrosshair
         {
             Caption(UiText.Get("Kutuları işaretleyerek alınacak profilleri seç. Aynı adlı yerel profiller korunur."), 20, 18, ClientSize.Width - 40, 36);
             int leftWidth = ClientSize.Width * 2 / 5;
-            entries = new CheckedListBox
+            entries = new StudioChecks
             {
-                Bounds = new Rectangle(20, 64, leftWidth, 277), CheckOnClick = true,
-                BackColor = Theme.BgPanelAlt, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle,
+                CheckOnClick = true,
+                BackColor = Theme.BgPanelAlt, ForeColor = Theme.Text,
                 AccessibleName = UiText.Get("Paketteki profiller")
             };
             foreach (var item in pack.Entries)
@@ -242,11 +236,12 @@ namespace NativeVcrdbCrosshair
                 bool exists = ConfigManager.ProfileExists(item.Key);
                 entries.Items.Add(new PackRow(item.Key, item.Value, exists), !exists);
             }
-            Controls.Add(entries);
+            new FieldFrame(this, entries, new Rectangle(20, 64, leftWidth, 273));
             var preview = new PreviewPanel(new VcrdbSettings())
             {
                 Bounds = new Rectangle(leftWidth + 36, 64, ClientSize.Width - leftWidth - 56, 273)
             };
+            preview.SetBackgroundMode(NightScene.Mode);
             Controls.Add(preview);
             entries.SelectedIndexChanged += delegate
             {
@@ -292,7 +287,7 @@ namespace NativeVcrdbCrosshair
         private DarkMessage(string text, string caption, MessageBoxButtons buttons, MessageBoxIcon icon)
             : base(caption, new Size(Width_, 100))
         {
-            Font = new Font("Segoe UI", 10F);
+            Font = Theme.BodyFont;
             if (icon == MessageBoxIcon.Warning || icon == MessageBoxIcon.Error) System.Media.SystemSounds.Exclamation.Play();
             else if (icon == MessageBoxIcon.Question) System.Media.SystemSounds.Question.Play();
 
@@ -350,7 +345,7 @@ namespace NativeVcrdbCrosshair
         {
             Renderer = new DarkMenuRenderer();
             ShowImageMargin = false;
-            Font = new Font("Segoe UI", 9.75F);
+            Font = Theme.BodyFont;
             Padding = new Padding(2, 4, 2, 4);
         }
 

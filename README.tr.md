@@ -2,7 +2,7 @@
 
 # Starlit Crosshair
 
-Tıklamaları alttaki pencereye geçiren masaüstü katmanına sahip, yerel bir Windows nişangâh editörü. Tasarımını canlı önizlemede oluştur, profillerini kaydet ve pencereli veya kenarlıksız oyunlarda kullan. Uygulamanın pencere başlığı **Crosshair Studio**, çalıştıracağın dosya **OzelCrosshair.exe** adını taşır.
+Tıklamaları alttaki pencereye geçiren masaüstü katmanına sahip, yerel bir Windows nişangâh editörü. Tasarımını canlı önizlemede oluştur, profillerini kaydet ve pencereli veya kenarlıksız oyunlarda kullan. Uygulamanın pencere başlığı **Starlit Crosshair**, çalıştıracağın dosya **OzelCrosshair.exe** adını taşır.
 
 ## İndir ve çalıştır
 
@@ -13,17 +13,32 @@ Tıklamaları alttaki pencereye geçiren masaüstü katmanına sahip, yerel bir 
 **Windows 10 veya Windows 11** ve **.NET Framework 4.8 ya da üzeri** gerekir. Windows 11'de ve güncel Windows 10 kurulumlarında bulunur. Tek başına modern .NET SDK, .NET Framework'ün yerini tutmaz. Uygulama dijital olarak imzalanmamıştır; Windows yayıncı uyarısı gösterebilir. İndirmeyi release'teki `SHA256SUMS.txt` ile doğrula:
 
 ```powershell
-Get-FileHash .\Starlit-Crosshair-1.0.0-windows.zip -Algorithm SHA256
+Get-FileHash .\Starlit-Crosshair-1.1.1-windows.zip -Algorithm SHA256
 ```
 
 Özeti, tam olarak aynı dosya adına ait satırla karşılaştır. Taşınabilir ZIP; EXE, iki README, lisans ve değişiklik listesini içerir. Kişisel ayarlar Windows hesabında ayrı tutulur.
 
+## 1.1.1 arayüzü
+
+Sol menüden sayfa seç. Ortada düzenleme araçlarını, sağda canlı önizlemeyi bulabilirsin. Dar ekranda **Vizöre Git** ve **Editöre dön** düğmeleriyle iki bölüm arasında geçiş yap.
+
+- **Editör** bölümünde kaydırıcıları sürükle veya değer kutusuna tıkla. Sayıyı yazıp Enter ile uygula, Esc ile iptal et. Odaklanmış kaydırıcıda yön tuşları birer adım ilerler. Renk alanında Shift ile onar adım ilerleyebilirsin.
+- **Profiller** bölümünden tasarımları ara, favorilerini yönet, oyunlara bağla, karşılaştır ya da paketleri içe ve dışa aktar.
+- **Konum** monitöre özel kalibrasyonu ve tasarımın konumunu, **Ekran** monitör seçimini ve performansı yönetir.
+- **Ayarlar → Görünüm** tema, başlangıç ve arka plan seçeneklerini içerir. **Kısayollar** altında gösterme tuşunu ve basılı tutma davranışını ayarla. **Paylaşım** altında kodları yönetebilir ve tasarımı sıfırlayabilirsin. Dil seçimi Ayarlar’ın üstündedir.
+
 ## Nişangâh tasarla
 
 - Renk, opaklık, dış hat, merkez işareti, çizgi uzunluğu, kalınlık, boşluk, ölçek ve konumu düzenle. **Şekil** sekmesinde kare, halka ve elmas merkezler, yuvarlak uçlar ve dört kol için ayrı uzunluklar bulunur; %0 kolu gizler.
-- Canlı önizleme, katmanla aynı çizim kodunu kullanır. Tasarımı 1×, 2× veya 3× büyütmede açık, dama ve vizör zeminlerinde gör. **Görünürlük Testi**; gökyüzü, loş oda ve hareketli örnek zeminler ekler.
+- Canlı önizleme, katmanla aynı çizim kodunu kullanır. Tasarımı 1×, 2× veya 3× büyütmede gece, açık, dama ve optik vizör zeminlerinde gör. **Görünürlük Testi**; gökyüzü, loş oda ve hareketli örnek zeminler ekler.
 - Kontrast hazır ayarları ve siyah/beyaz çift dış hat görünürlüğü artırabilir. **Yan Yana Kıyasla** ile iki profili aynı zemin ve büyütmede karşılaştır.
 - **Ctrl+Z / Ctrl+Y** veya araç çubuğuyla geri al/yinele. Yakın zamanlı sürekli ayarlar gruplanır; geçmiş yalnız geçerli oturum boyunca tutulur. Paylaşım kodu; içe aktarma, sıfırlama, profil seçimi, geri alma ve yinelemede güncellenir.
+
+## 1.1.1 performans ayarları
+
+**Ekran → Performans** bölümünde nabız efekti ve hareketli zemin için 15, 30 veya 60 FPS hedefi seç. Varsayılan 30 FPS’tir. 15 FPS daha az güncelleme yapar. Gerçek hız Windows zamanlayıcısına ve sistem yüküne bağlıdır. Bu seçenek oyunun kare hızını ayarlamaz.
+
+**Hareketi azalt** düğme, menü, kaydırıcı ve anahtar animasyonlarını kapatır. Nişangâhın nabzı ayrı bir tasarım ayarıdır. Oyun sırasında düşük tüketim için **Ayarlar → Görünüm → Nabız efektini arka planda sürdür** seçeneğini kapalı bırakıp **Tepsiye Gizle** düğmesini kullan. Editör küçültülünce veya gizlenince önizleme durur, çizim tamponları ve profil kartları serbest bırakılır. Geri döndüğünde galeri aynı filtreyle yeniden açılır.
 
 ## Profiller ve oyun bağları
 
@@ -37,7 +52,7 @@ Ekran/katman sayfasından hedef monitörü seç. Bağlantısı kesilirse birinci
 
 ## Paylaş ve yedekle
 
-- Bir tasarımı taşımak için Ayarlar'daki **VCRDB paylaşım kodunu** kopyala veya içe aktar.
+- Bir tasarımı taşımak için **Ayarlar → Paylaşım** bölümündeki **VCRDB paylaşım kodunu** kopyala veya içe aktar.
 - Profil Galerisi'nden **`.vcpak` profil paketi** al veya dışa aktar. İçe aktarmadan önce önizle ve istediğin kayıtları seç. Aynı adlı mevcut profiller korunur.
 - Paketler **yalnız özel tasarımları** taşır. Uygulama ayarlarını, favori atamalarını, etiketleri, monitör kalibrasyonunu veya oyun bağlarını taşımaz. Paylaşım kodu da yalnız tasarımı içerir.
 - **Tam yedek** için uygulamadan tepsi menüsüyle çık ve `config.ini` ile `profiles` dahil `%APPDATA%\VCRDBCrosshair` klasörünün tamamını kopyala. Geri yüklerken uygulama kapalı olsun. Mevcut klasörü değiştirmeden önce onun da yedeğini al.
@@ -48,9 +63,10 @@ Ekran/katman sayfasından hedef monitörü seç. Bağlantısı kesilirse birinci
 | --- | --- |
 | Katmanı aç/kapat | Ctrl+Alt+C (değiştirilebilir) |
 | Atanmış favoriyi yükle | Ctrl+Alt+1, Ctrl+Alt+2, Ctrl+Alt+3 |
+| Profili kaydet / profil ara / yardım | Ctrl+S / Ctrl+F / F1 |
 | Tasarımı geri al / yinele | Editörde Ctrl+Z / Ctrl+Y |
 
-Üstteki durum düğmesi görünürlüğü açar/kapatır. **Basılı tutarak göster**, katmanı yalnız ayarladığın tuş birleşimi basılıyken gösterir. **Tepsiye Gizle**, oyun sırasında uygulamayı açık tutar; bildirim simgesine çift tıklayarak editörü geri açabilirsin. Editör gizliyken veya küçültülmüşken katman varsayılan olarak sabittir; animasyonun sürmesi için Ayarlar'dan **Nabzı sürdür** seçeneğini aç.
+Üstteki göz düğmesine tıklayarak veya **Ctrl+Alt+C** ile nişangâhı açıp kapatabilirsin. Açık göz **Görünür**, üzeri çizili göz **Gizli** durumunu belirtir. **Basılı tutarak göster**, katmanı yalnız ayarladığın tuş birleşimi basılıyken gösterir. **Tepsiye Gizle**, oyun sırasında uygulamayı açık tutar; bildirim simgesine çift tıklayarak editörü geri açabilirsin. Editör gizliyken veya küçültülmüşken katman varsayılan olarak sabittir; animasyonun sürmesi için **Ayarlar → Görünüm** altında **Nabız efektini arka planda sürdür** seçeneğini aç.
 
 Vurgu rengini, cam malzemesini ve dili Ayarlar'dan değiştir. **Dil değişikliği uygulamadan çıkıp yeniden açıldığında uygulanır.** İkinci açılışta kayıtlı dil ve temayla uyarı gösterilir; ilk örneği açmak için mevcut tepsi simgesini kullan.
 
@@ -63,7 +79,7 @@ Build.bat
 tests\Run.bat test-results
 ```
 
-Betikler Windows'un .NET Framework derleyicisini kullanır, **C# 5** dil modunu uygular ve derleyici uyarılarını hata sayar. NuGet paketi kurulmaz. `Build.bat`, depo kökünde `OzelCrosshair.exe` üretir.
+Betikler Windows'un .NET Framework derleyicisini kullanır, **C# 5** dil modunu uygular ve derleyici uyarılarını hata sayar. NuGet paketi kurulmaz. `Build.bat`, depo kökünde `OzelCrosshair.exe` üretir. Windows PowerShell ile çalışan `Build-Logo.ps1` başlık simgesini her derlemede ana logo `assets/Crosshair.png` dosyasından üretir. EXE yalnızca küçük başlık simgesini içerir.
 
 Tam regresyon paketini **test için ayrılmış etkileşimli Windows masaüstünde** çalıştır. Testler kısa süreli yerel pencereler açar, global kısayol kaydını dener, test penceresini etkinleştirir ve gerçek masaüstü birleştiricisinden piksel okur. Görüntüler isteğe bağlı klasör argümanına yazılır (yukarıda `test-results`). Testler kendi benzersiz geçici veri klasörünü kullanır ve sonunda temizler. Windows odak veya kısayol kaydını engellerse `SKIP` basılır; başarılı çıkış kodunu yorumlarken bu satırları da oku.
 

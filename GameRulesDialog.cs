@@ -24,6 +24,8 @@ namespace NativeVcrdbCrosshair
         internal GameRulesDialog(Dictionary<string, string> current, List<string> profiles)
         {
             Rules = new Dictionary<string, string>(current, StringComparer.OrdinalIgnoreCase);
+            AutoScaleMode = AutoScaleMode.None;
+            Font = Theme.BodyFont;
             Text = UiText.Get("Oyuna özel profiller");
             ClientSize = new Size(510, 435);
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -36,8 +38,9 @@ namespace NativeVcrdbCrosshair
             AddLabel(UiText.Get("Bağlı oyunlar"), 22, 65, 466, 19);
             rules = new ListBox
             {
-                Bounds = new Rectangle(22, 86, 466, 125), BackColor = Theme.BgPanelAlt,
-                ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, AccessibleName = UiText.Get("Bağlı oyunlar")
+                BackColor = Theme.BgPanelAlt,
+                ForeColor = Theme.Text, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 28,
+                AccessibleName = UiText.Get("Bağlı oyunlar")
             };
             rules.SelectedIndexChanged += delegate
             {
@@ -46,33 +49,23 @@ namespace NativeVcrdbCrosshair
                 executable.Text = entry.Executable;
                 profile.SelectedIndex = profile.FindStringExact(entry.Profile);
             };
-            Controls.Add(rules);
+            rules.DrawItem += delegate(object sender, DrawItemEventArgs e)
+            {
+                if (e.Index >= 0 && e.Index < rules.Items.Count)
+                    FieldStyle.Row(e, rules.GetItemText(rules.Items[e.Index]), 10);
+            };
+            new FieldFrame(this, rules, new Rectangle(22, 86, 466, 125));
 
             AddLabel(UiText.Get("Oyun dosyası (.exe)"), 22, 221, 190, 20);
-            executable = new TextBox
-            {
-                Bounds = new Rectangle(22, 245, 244, 28), BackColor = Theme.BgPanelAlt,
-                ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, AccessibleName = UiText.Get("Oyun dosyası adı"), MaxLength = 220
-            };
-            Controls.Add(executable);
+            executable = new StudioTextBox { AccessibleName = UiText.Get("Oyun dosyası adı"), MaxLength = 220 };
+            new FieldFrame(this, executable, new Rectangle(22, 243, 244, 34));
             ButtonAt(UiText.Get("Dosya seç"), 273, 243, 91).Click += ChooseExecutable;
             ButtonAt(UiText.Get("Bağı kaldır"), 370, 243, 118).Click += RemoveRule;
 
             AddLabel(UiText.Get("Kayıtlı profil"), 22, 284, 230, 18);
-            profile = new ComboBox
+            profile = new StudioPicker
             {
-                Bounds = new Rectangle(22, 306, 244, 28), DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat,
-                DrawMode = DrawMode.OwnerDrawFixed,
-                BackColor = Theme.BgPanelAlt, ForeColor = Theme.Text, AccessibleName = UiText.Get("Kayıtlı profil")
-            };
-            profile.DrawItem += delegate(object sender, DrawItemEventArgs e)
-            {
-                Color fill = (e.State & DrawItemState.Selected) != 0 ? Theme.Accent : Theme.BgPanelAlt;
-                using (var background = new SolidBrush(fill)) e.Graphics.FillRectangle(background, e.Bounds);
-                if (e.Index >= 0)
-                    TextRenderer.DrawText(e.Graphics, (string)profile.Items[e.Index], profile.Font, e.Bounds,
-                        Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-                e.DrawFocusRectangle();
+                Location = new Point(22, 303), Width = 244, AccessibleName = UiText.Get("Kayıtlı profil")
             };
             foreach (var name in profiles) profile.Items.Add(name);
             if (profile.Items.Count > 0) profile.SelectedIndex = 0;
@@ -99,7 +92,7 @@ namespace NativeVcrdbCrosshair
             var label = new Label
             {
                 Text = text, Location = new Point(x, y), Size = new Size(width, height),
-                ForeColor = Theme.TextDim
+                ForeColor = Theme.TextDim, Font = Theme.ButtonFont
             };
             Controls.Add(label);
             return label;
@@ -109,7 +102,7 @@ namespace NativeVcrdbCrosshair
         {
             var button = new ModernButton
             {
-                Text = text, Location = new Point(x, y), Size = new Size(width, 31), Ghost = true
+                Text = text, Location = new Point(x, y), Size = new Size(width, 34), Ghost = true
             };
             Controls.Add(button);
             return button;

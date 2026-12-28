@@ -30,6 +30,7 @@ namespace NativeVcrdbCrosshair
         private Label screenOffsetLabel;
         private List<KeyValuePair<string, VcrdbSettings>> savedDesigns;
         private bool galleryStale = true;
+        private DarkMenu profileMenu;
 
         private void InitializeWorkflow()
         {
@@ -43,6 +44,7 @@ namespace NativeVcrdbCrosshair
         private void DisposeWorkflow()
         {
             if (hold != null) hold.Dispose();
+            if (profileMenu != null) profileMenu.Dispose();
             if (!IsHandleCreated) return;
             for (int i = 0; i < favoriteKeysRegistered.Length; i++)
                 if (favoriteKeysRegistered[i]) UnregisterHotKey(Handle, FavoriteHotkeyBase + i);
@@ -136,7 +138,6 @@ namespace NativeVcrdbCrosshair
             if (original == null) return;
             settings.CopyFrom(original);
             RefreshUIFromSettings();
-            if (shareOutBox != null && currentPage == 4) shareOutBox.Text = settings.ToShareCode();
             UpdateHistoryButtons();
             ScheduleSave();
         }
@@ -149,7 +150,21 @@ namespace NativeVcrdbCrosshair
 
         protected override bool ProcessCmdKey(ref Message message, Keys keyData)
         {
-            if (history != null && !(ActiveControl is TextBoxBase) && !(ActiveControl is ComboBox) &&
+            var editing = ActiveControl as ModernSlider;
+            if (editing != null && editing.Editing) return base.ProcessCmdKey(ref message, keyData);
+            if (!(ActiveControl is HotkeyBox))
+            {
+                if (keyData == Keys.F1) { SelectPage(5, true); return true; }
+                if (keyData == (Keys.Control | Keys.S)) { OnSaveProfile(this, EventArgs.Empty); return true; }
+                if (keyData == (Keys.Control | Keys.F))
+                {
+                    SelectPage(1, false);
+                    profileSearch.Focus();
+                    profileSearch.SelectAll();
+                    return true;
+                }
+            }
+            if (history != null && !(ActiveControl is HotkeyBox) && !(ActiveControl is TextBoxBase) && !(ActiveControl is ComboBox) &&
                 (keyData == (Keys.Control | Keys.Z) || keyData == (Keys.Control | Keys.Y)))
             {
                 ChangeHistory((keyData & Keys.KeyCode) == Keys.Y);
@@ -160,13 +175,20 @@ namespace NativeVcrdbCrosshair
 
         private void AddEditorActions(Panel page, int x)
         {
-            undoButton = OptionButton(page, UiText.Get("Geri Al"), x, 626, 77);
+            undoButton = OptionButton(page, "", CONTENT_W-x-82, 22, 37);
+            undoButton.Glyph = "undo";
             undoButton.AccessibleName = UiText.Get("Geri al (Ctrl+Z)");
+            hints.SetToolTip(undoButton, undoButton.AccessibleName);
             undoButton.Click += delegate { ChangeHistory(false); };
-            redoButton = OptionButton(page, UiText.Get("Yinele"), x + 85, 626, 77);
+            redoButton = OptionButton(page, "", CONTENT_W-x-37, 22, 37);
+            redoButton.Glyph = "redo";
             redoButton.AccessibleName = UiText.Get("Yinele (Ctrl+Y)");
+            hints.SetToolTip(redoButton, redoButton.AccessibleName);
             redoButton.Click += delegate { ChangeHistory(true); };
-            OptionButton(page, UiText.Get("Tasarımı Kopyala"), x + 171, 626, 145).Click += delegate { SaveDesignCopy(settings, UiText.Get("Tasarım kopyası")); };
+            var copy = OptionButton(page, UiText.Get("Tasarımı Kopyala"), x, 594, 221);
+            copy.Glyph = "copy";
+            copy.Height = 44;
+            copy.Click += delegate { SaveDesignCopy(settings, UiText.Get("Tasarım kopyası")); };
             UpdateHistoryButtons();
         }
 
@@ -198,15 +220,18 @@ namespace NativeVcrdbCrosshair
 
         private void AddLibraryTools(Panel page)
         {
-            profileSearch = MakeTextBox(page, UiText.Get("Profil adı veya etiketle ara"), 28, 137, 229);
+            string searchLabel = UiText.Get("Profil adı veya etiketle ara");
+            profileSearch = MakeTextBox(page, searchLabel, 28, 76, 221, searchLabel);
             profileSearch.MaxLength = 160;
             profileSearch.TextChanged += delegate { RebuildGallery(); };
             profileSearch.Name = "ProfileSearch";
-            favoritesFilter = OptionButton(page, UiText.Get("Favoriler"), 265, 133, 98);
+            favoritesFilter = OptionButton(page, UiText.Get("Favoriler"), 257, 76, 105, "star");
             favoritesFilter.Click += delegate { favoritesFilter.Selected = !favoritesFilter.Selected; RebuildGallery(); };
-            OptionButton(page, UiText.Get("Yan Yana Kıyasla"), 372, 133, 145).Click += CompareProfiles;
-            OptionButton(page, UiText.Get("Etiket ve Kısayol"), 28, 174, 156).Click += delegate { EditProfileDetails(null); };
-            MakeRowLabel(page, UiText.Get("Üstte profil adı veya etiketle ara."), 198, 178);
+            OptionButton(page, UiText.Get("Yan Yana Kıyasla"), 370, 76, 148, "compare").Click += CompareProfiles;
+            OptionButton(page, UiText.Get("Oyuna Özel"), 28, 123, 117, "game").Click += EditGameRules;
+            OptionButton(page, UiText.Get("Etiket ve Kısayol"), 152, 123, 148, "tag").Click += delegate { EditProfileDetails(null); };
+            OptionButton(page, UiText.Get("İçe Aktar"), 307, 123, 100, "tray").Click += ImportProfilePack;
+            OptionButton(page, UiText.Get("Dışa Aktar"), 414, 123, 104, "upload").Click += ExportProfilePack;
         }
 
         private List<KeyValuePair<string, VcrdbSettings>> SavedDesigns()
@@ -254,17 +279,31 @@ namespace NativeVcrdbCrosshair
             ScheduleSave();
         }
 
-        private void SetupProfileCard(PresetCard card, string name, VcrdbSettings design)
+        private void SetupProfileCard(PresetCard card, string name)
         {
             if (name == null) return;
             string tags;
             if (config.Library.Tags.TryGetValue(name, out tags)) card.SecondaryText = tags;
-            var menu = new DarkMenu();
-            menu.Add(UiText.Get("Etiketler ve favori kısayolu"), delegate { EditProfileDetails(name); });
-            menu.Add(UiText.Get("Kopyasını Kaydet"), delegate { SaveDesignCopy(design, name + UiText.Get(" kopya")); });
-            menu.Add(UiText.Get("Sil"), delegate { DeleteSavedProfile(name); });
-            card.ContextMenuStrip = menu;
-            card.Disposed += delegate { menu.Dispose(); };
+            if (profileMenu == null)
+            {
+                profileMenu = new DarkMenu();
+                profileMenu.Add(UiText.Get("Etiketler ve favori kısayolu"), delegate
+                {
+                    var source = profileMenu.SourceControl as PresetCard;
+                    if (source != null) EditProfileDetails(source.ProfileName);
+                });
+                profileMenu.Add(UiText.Get("Kopyasını Kaydet"), delegate
+                {
+                    var source = profileMenu.SourceControl as PresetCard;
+                    if (source != null) SaveDesignCopy(source.Design, source.ProfileName + UiText.Get(" kopya"));
+                });
+                profileMenu.Add(UiText.Get("Sil"), delegate
+                {
+                    var source = profileMenu.SourceControl as PresetCard;
+                    if (source != null) DeleteSavedProfile(source.ProfileName);
+                });
+            }
+            card.ContextMenuStrip = profileMenu;
             card.DeleteRequested += delegate { DeleteSavedProfile(name); };
         }
 

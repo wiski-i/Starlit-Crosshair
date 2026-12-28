@@ -1,5 +1,29 @@
 # Changelog / Değişiklikler
 
+## 1.1.1 — 2026-12-28
+
+### English
+
+- Redesigned the editor, profile gallery, preview, settings and dialogs in rose and burgundy. Added a night scene alongside the original optical view. Settings now has Appearance, Shortcuts and Sharing tabs.
+- Added gradient actions, labeled icons and grouped preview controls. The eye button and its accessible state follow Ctrl+Alt+C.
+- Unified drop-downs, editable fields, checkboxes and list selections. Themed arrows and focus outlines follow the active accent.
+- Added numeric slider entry, keyboard color selection, accessibility states, component illustrations, and shortcuts for saving, searching and help. Added version information and invisible-design warnings.
+- Added 15/30/60 FPS targets for pulse and motion scenes and a reduced-motion option under Display. Existing settings default to 30 FPS.
+- Reused a small transparency buffer, limited pulse redraws to the reticle area and removed per-button, tab, navigation and gallery animation timers.
+- Shared the profile context menu and released gallery cards when minimized or in the tray. Fitted large reticles above their captions and localized preset search.
+- Added pixel comparison, buffer lifetime, tray restore, performance preference and English interface tests. Existing profiles, packs, bindings, shortcuts and share codes remain compatible.
+
+### Türkçe
+
+- Editör, galeri, önizleme, ayarlar ve diyaloglar pembe ve bordo tonlarında yenilendi. Optik vizörün yanına gece sahnesi eklendi. Ayarlar artık Görünüm, Kısayollar ve Paylaşım sekmelerinden oluşuyor.
+- Ana düğmelerde renk geçişi, işlem simgeleri ve gruplandırılmış önizleme seçenekleri eklendi. Göz düğmesi ve erişilebilirlik bilgisi Ctrl+Alt+C ile birlikte güncellenir.
+- Açılır menüler, metin alanları, onay kutuları ve seçili satırlar aynı koyu temayı kullanıyor. Oklar ve odak çerçeveleri vurgu rengini izliyor.
+- Sayısal değer girişi, klavyeyle renk seçimi, erişilebilir durum bilgisi, parça çizimleri, arama, kaydetme ve yardım kısayolları eklendi. Başlıkta sürüm, önizlemede görünmez tasarım uyarısı gösteriliyor.
+- Ekran sayfasına 15/30/60 FPS hedefi ve hareket azaltma seçeneği eklendi. Tercihler saklanır. Eski ayarlar 30 FPS ile açılır.
+- Yarı saydam çizimler küçük bir tamponu yeniden kullanır. Nabız güncellemeleri nişangâh alanıyla sınırlıdır. Düğme, sekme, gezinti ve profil kartlarındaki ayrı animasyon zamanlayıcıları kaldırıldı.
+- Profil kartları ortak bir sağ tık menüsü kullanır ve pencere küçültülünce veya gizlenince serbest bırakılır. Büyük nişangâhların başlıkları kapatması düzeltildi. Hazır profiller seçili dilde aranabilir.
+- Piksel eşitliği, tampon ömrü, tepsiden dönüş, performans tercihleri ve İngilizce arayüz testleri eklendi. Mevcut profiller, paketler, oyun bağları, kısayollar ve paylaşım kodları korunur.
+
 ## 1.0.0 — 2026-11-24
 
 ### English

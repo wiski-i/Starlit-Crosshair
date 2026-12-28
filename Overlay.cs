@@ -24,6 +24,7 @@ namespace NativeVcrdbCrosshair
         private string monitorDevice;
         private bool started, drawEnabled = true, failureReported, disposing;
         private double phase;
+        private int lastTick;
         private LayeredSurface surface;
         private Rectangle? screenBounds;
         private string screenDevice;
@@ -44,10 +45,10 @@ namespace NativeVcrdbCrosshair
             AutoScaleMode = AutoScaleMode.None;
             ShowInTaskbar = false;
 
-            pulseTimer = new Timer { Interval = 33 };
+            pulseTimer = new Timer { Interval = Anim.Interval };
             pulseTimer.Tick += delegate
             {
-                phase = (phase + 0.18) % (Math.PI * 2);
+                phase = Anim.NextPhase(phase, ref lastTick);
                 RefreshLayer();
             };
         }
@@ -97,6 +98,8 @@ namespace NativeVcrdbCrosshair
             return Screen.PrimaryScreen;
         }
 
+        internal void SyncFrameRate() { pulseTimer.Interval = Anim.Interval; }
+
         internal void SetMonitor(string device)
         {
             monitorDevice = device;
@@ -125,7 +128,7 @@ namespace NativeVcrdbCrosshair
 
         internal void UpdateSettings(VcrdbSettings next)
         {
-            settings = next.Clone();
+            settings.CopyFrom(next);
             if (!settings.Pulse) phase = 0;
             RefreshLayer();
         }
@@ -173,6 +176,7 @@ namespace NativeVcrdbCrosshair
                 if (!IsLayerVisible && !SetWindowPos(Handle, TopmostWindow, 0, 0, 0, 0, ShowWithoutMoving))
                     throw new Win32Exception();
                 failureReported = false;
+                if (animate && !pulseTimer.Enabled) lastTick = Environment.TickCount;
                 pulseTimer.Enabled = animate;
                 if (!editorActive && !animate) ReleaseSurface();
             }
@@ -201,12 +205,7 @@ namespace NativeVcrdbCrosshair
         internal static Rectangle GetLayerBounds(Rectangle screen, VcrdbSettings s, Point displayOffset = default(Point))
         {
             // Allow for the largest pulse frame plus outline and pixel rounding.
-            int extent = s.DotShow ? Math.Max(5, s.DotThick) : 0;
-            int armScale = Math.Max(Math.Max(s.TopLength, s.BottomLength), Math.Max(s.LeftLength, s.RightLength));
-            if (s.InShow) extent = Math.Max(extent, (s.InLen * armScale + 99) / 100 + s.InOff + s.InThick);
-            if (s.OutShow) extent = Math.Max(extent, (s.OutLen * armScale + 99) / 100 + s.OutOff + s.OutThick);
-            if (s.OutlineShow) extent += s.OutlineThick + (s.DoubleOutline ? 1 : 0);
-            int radius = Math.Max(2, (int)Math.Ceiling(extent * s.Scale / 100.0 * 1.07) + 3);
+            int radius = CrosshairRenderer.Radius(s, 1.07f);
             int x = screen.Left + screen.Width / 2 + s.OffsetX + displayOffset.X;
             int y = screen.Top + screen.Height / 2 + s.OffsetY + displayOffset.Y;
             Rectangle area = Rectangle.Intersect(screen, new Rectangle(x - radius, y - radius, radius * 2 + 1, radius * 2 + 1));
